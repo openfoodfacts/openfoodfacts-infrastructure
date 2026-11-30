@@ -21,7 +21,6 @@ $wgMetaNamespace = "Open_Food_Facts_EN";
 ## (like /w/index.php/Page_title to /wiki/Page_title) please see:
 ## http://www.mediawiki.org/wiki/Manual:Short_URL
 $wgScriptPath = "";
-$wgScriptExtension = ".php";
 $wgArticlePath = "/$1";
 
 ## The relative URL path to the skins directory
@@ -161,7 +160,6 @@ wfLoadExtension( 'Cite');
 wfLoadExtension( 'Interwiki');
 wfLoadExtension( 'ParserFunctions');
 wfLoadExtension( 'TitleBlacklist');
-wfLoadExtension( 'Interwiki');
 
 
 # Settings: AuthRemoteuser
@@ -336,11 +334,6 @@ for ($x = 500; $x <= 16000; $x++) {
 #    'domain' => 'wiki.openfoodfacts.org',
 #);
 #$wgVisualEditorFullRestbaseURL = "https://wiki.openfoodfacts.org/rest.php/";
-if ( ( $_SERVER['REMOTE_ADDR'] ?? '' ) == '10.1.0.104' ) {
-  $wgGroupPermissions['*']['read'] = true;
-  $wgGroupPermissions['*']['edit'] = true;
-  $wgGroupPermissions['*']['writeapi'] = true;
-}
 
 
 # ####

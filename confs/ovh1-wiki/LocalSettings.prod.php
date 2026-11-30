@@ -6,9 +6,6 @@ if ( !defined( 'MEDIAWIKI' ) ) {
 
 $wgServer = "https://wiki.openfoodfacts.org";
 
-# Experimental charset support for MySQL 5.0.
-$wgDBmysql5 = false;
-
 # Trust reverse proxy / load balancer headers
 $wgUseCdn = true;
 # this is ovh proxy
