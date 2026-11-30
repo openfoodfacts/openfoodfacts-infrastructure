@@ -26,8 +26,15 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
 
 1. Shallow cloned the MediaWiki `core` repo
 
-   ```bash  
+   ```bash
    runuser -u www-data -- git clone --depth=1 --branch 1.43.9 --recurse-submodules --shallow-submodules https://gerrit.wikimedia.org/r/mediawiki/core.git /var/www/mediawiki
+   ```
+
+1. Installed extensions that are neither MediaWiki core submodules nor in `composer.local.json` (`MobileFrontend`, `FlexDiagrams`)
+
+   ```bash
+   runuser -u www-data -- git clone --depth=1 --branch REL1_43 https://gerrit.wikimedia.org/r/mediawiki/extensions/MobileFrontend.git /var/www/mediawiki/extensions/MobileFrontend
+   runuser -u www-data -- git clone --depth=1 --branch REL1_43 https://gerrit.wikimedia.org/r/mediawiki/extensions/FlexDiagrams.git /var/www/mediawiki/extensions/FlexDiagrams
    ```
 
 1. Symlinked the config from the correct environment and `composer.local.json`
@@ -48,20 +55,22 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
    chmod 640 /etc/mediawiki/LocalSettings.secrets.php
    ```
 
-1. Moved the existing `images` directory into the prepared installation. The default `images` directory from the Git checkout is moved aside first
+1. Moved the existing `images` directory into the prepared installation. The default `images` directory from the Git checkout is moved aside first; its `.htaccess` is kept only if the existing upload directory does not already contain one
 
    ```bash
-   runuser -u www-data -- ln -s mv /var/www/mediawiki/images /var/www/mediawiki/images.default
-   runuser -u www-data -- ln -s mv -T /var/www/wiki.openfoodfacts.org/images /var/www/mediawiki/images
-   runuser -u www-data -- ln -s rmdir /var/www/mediawiki/images.default
+   mv /var/www/mediawiki/images /var/www/mediawiki/images.default
+   mv -T /var/www/wiki.openfoodfacts.org/images /var/www/mediawiki/images
+   cp -n /var/www/mediawiki/images.default/.htaccess /var/www/mediawiki/images/.htaccess
+   rm -f /var/www/mediawiki/images.default/.htaccess
+   rmdir /var/www/mediawiki/images.default
    ```
 
 1. Swapped the wiki installations and reloaded PHP-FPM
 
    ```bash
    cd /
-   runuser -u www-data -- ln -s mv /var/www/wiki.openfoodfacts.org /var/www/wiki.openfoodfacts.org.old
-   runuser -u www-data -- ln -s mv /var/www/mediawiki /var/www/wiki.openfoodfacts.org
+   mv /var/www/wiki.openfoodfacts.org /var/www/wiki.openfoodfacts.org.old
+   mv /var/www/mediawiki /var/www/wiki.openfoodfacts.org
    systemctl reload php8.4-fpm
    ```
 
