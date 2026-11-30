@@ -30,10 +30,11 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
    git clone --depth=1 --branch 1.43.9 --recurse-submodules --shallow-submodules https://gerrit.wikimedia.org/r/mediawiki/core.git /var/www/mediawiki
    ```
 
-1. Symlinked configs from the correct environment
+1. Symlinked the config from the correct environment and `composer.local.json`
 
    ```bash  
-   ln -s /var/www/mediawiki/LocalSettings.php /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/LocalSettings.${ENVIRONMENT}.php
+   ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/LocalSettings.${ENVIRONMENT}.php /var/www/mediawiki/LocalSettings.php
+   ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/composer.local.json /var/www/mediawiki/composer.local.json
    ```
 
 1. Manually added the decrypted version of `LocalSettings.${ENVIRONMENT}.secrets.php` the CT
