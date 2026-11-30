@@ -30,21 +30,19 @@ org/wiki/Extension:Interwiki
 * Others:
   * MultimediaViewer: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:MultimediaViewer
 
+These extensions are managed via `composer.local.json` (`confs/ovh1-wiki/composer.local.json`):
 
-These extensions have been manually installed:
-
-* MobileFrontend: https://www.mediawiki.org/wiki/Extension:MobileFrontend
 * FontAwesome: https://www.mediawiki.org/wiki/Extension:FontAwesome
 * UniversalLanguageSelector: https://www.mediawiki.org/wiki/Extension:UniversalLanguageSelector
 * Matomo: https://www.mediawiki.org/wiki/Extension:Matomo
-  * There is 5.0 version but 4.0 is working fine without issues.
 * ExternalData: https://www.mediawiki.org/wiki/Extension:ExternalData
+* Mermaid: https://www.mediawiki.org/wiki/Extension:Mermaid
 * PluggableAuth: https://www.mediawiki.org/wiki/Extension:PluggableAuth
 * OpenID Connect: https://www.mediawiki.org/wiki/Extension:OpenID_Connect
 
-These extensions are currently tested:
+These extensions are installed as separate Git checkouts (`REL1_43`), because they are not available via composer:
 
-* Mermaid: https://www.mediawiki.org/wiki/Extension:Mermaid
+* MobileFrontend: https://www.mediawiki.org/wiki/Extension:MobileFrontend
 * FlexDiagrams: https://www.mediawiki.org/wiki/Extension:FlexDiagrams
 
 Other extensions that could be useful in the future:
@@ -54,6 +52,39 @@ Other extensions that could be useful in the future:
 ## Staging
 
 We put a basic authentication on the staging wiki to avoid being indexed by search engines and accessed by unauthorized users. It can leads to issues with VisualEditor and REST API if not properly configured.
+
+## Maintenance (Git install)
+
+Since the [2026-11-30 Git migration](../../reports/2026-11-30-mediawiki-git.md), MediaWiki core is a Git checkout with submodules, `composer.local.json` and `LocalSettings.*.php` come from `confs/ovh1-wiki/`, and uploads live in `images/`.
+
+For updates, distinguish three sources:
+
+* Core + bundled skins/extensions: Git submodules of `mediawiki/core`.
+* `composer.local.json` extensions: updated via composer.
+* `MobileFrontend` and `FlexDiagrams`: separate Git checkouts on `REL1_43`, updated via git.
+
+```bash
+cd /var/www/wiki.openfoodfacts.org/
+export PHP="runuser -u www-data -- $(which php8.4)"
+export GIT="runuser -u www-data -- $(which git)"
+
+# Backup database and images first, then:
+${GIT} fetch --depth=1 origin tag ${TAG}
+${GIT} checkout ${TAG}
+${GIT} submodule update --init --recursive --depth=1
+
+# Update manually installed Git extensions
+${GIT} -C extensions/MobileFrontend fetch --depth=1 origin ${TAG}
+${GIT} -C extensions/MobileFrontend checkout ${TAG}
+${GIT} -C extensions/FlexDiagrams fetch --depth=1 origin ${TAG}
+${GIT} -C extensions/FlexDiagrams checkout ${TAG}
+
+${PHP} $(which composer) update --no-dev -o
+${PHP} maintenance/run.php update
+systemctl reload php8.4-fpm
+```
+
+If an extension tag `${TAG}` does not exist, fall back to the matching `REL1_43` branch for that extension.
 
 ## 2026-09 upgrade notes
 
