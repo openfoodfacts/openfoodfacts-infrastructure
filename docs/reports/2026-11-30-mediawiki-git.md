@@ -12,8 +12,18 @@ The following was done for CT 142 (`ENVIRONMENT=staging`), and CT 104 (`ENVIRONM
 
 ### Clone `ir`
 
+This guide describes the target state after this PR is merged into `develop`
+(`confs/ovh1-wiki/` lives in `develop`). Until the merge, check out the
+`mediawiki-git` branch instead.
+
 ```bash
 git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfacts-infrastructure/
+```
+
+Set the environment for all steps below (`staging` on CT 142, `prod` on CT 104):
+
+```bash
+export ENVIRONMENT=staging # or: export ENVIRONMENT=prod
 ```
 
 ### Migrating to Git
@@ -21,8 +31,14 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
 #### Preparing the existing config
 
 1. Copied `composer.local.json` from the live server and added it to `ir`
-1. Fetched `LocalSettings.php` from the live server and split it into `LocalSettings.shared.php` (for both environments), `LocalSettings.${ENVIRONMENT}.php`, and `LocalSettings.${ENVIRONMENT}.secrets.php`.
-1. Added all of the `LocalSettings*` files to `ir`, but ensureed that the `*.secret.php` file are encrypted by `git-crypt`.
+1. Fetched `LocalSettings.php` from the live server and split it into the shared `LocalSettings.php` (for both environments), `LocalSettings.${ENVIRONMENT}.php`, and `LocalSettings.${ENVIRONMENT}.secrets.php` (decrypted server-side to `/etc/mediawiki/LocalSettings.secrets.php`, see below).
+1. Added all of the `LocalSettings*` files to `ir`, but ensured that the `*.secrets.php` files are encrypted by `git-crypt` (`git-crypt unlock` with an authorized GPG key is required before the secrets are readable).
+
+1. Set the Gerrit user-agent for the runtime user (required by `gerrit.wikimedia.org`, see the [2026-10-21 report](2026-10-21-mediawiki-composer-gerrit-user-agent.md))
+
+   ```bash
+   runuser -u www-data -- git config --global http.userAgent "OpenFoodFacts Wiki (contact@openfoodfacts.org)"
+   ```
 
 1. Shallow cloned the MediaWiki `core` repo
 
@@ -44,15 +60,22 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
    runuser -u www-data -- ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/composer.local.json /var/www/mediawiki/composer.local.json
    ```
 
-1. Manually added the decrypted version of `LocalSettings.${ENVIRONMENT}.secrets.php` the CT
+1. Manually added the decrypted version of `LocalSettings.${ENVIRONMENT}.secrets.php` to the CT (quoted heredoc: without quotes the shell would expand PHP variables such as `$wgDBpassword` and `$keycloakClientSecret`)
 
-   ```bash  
+   ```bash
    mkdir -p /etc/mediawiki/
-   cat << EOF > /etc/mediawiki/LocalSettings.secrets.php
+   cat <<'EOF' > /etc/mediawiki/LocalSettings.secrets.php
    REDACTED
    EOF
    chown -R root:www-data /etc/mediawiki/
    chmod 640 /etc/mediawiki/LocalSettings.secrets.php
+   ```
+
+1. Installed Composer dependencies in the prepared installation, so the swapped-in wiki is never live without its `composer.local.json` extensions
+
+   ```bash
+   cd /var/www/mediawiki/
+   runuser -u www-data -- $(which composer) update --no-dev -o
    ```
 
 1. Moved the existing `images` directory into the prepared installation. The default `images` directory from the Git checkout is moved aside first; its `.htaccess` is kept only if the existing upload directory does not already contain one
@@ -61,11 +84,18 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
    mv /var/www/mediawiki/images /var/www/mediawiki/images.default
    mv -T /var/www/wiki.openfoodfacts.org/images /var/www/mediawiki/images
    cp -n /var/www/mediawiki/images.default/.htaccess /var/www/mediawiki/images/.htaccess
-   rm -f /var/www/mediawiki/images.default/.htaccess
-   rmdir /var/www/mediawiki/images.default
+   rm -rf /var/www/mediawiki/images.default
    ```
 
-1. Swapped the wiki installations and reloaded PHP-FPM
+1. Carried over the site root `.htaccess` (a Git checkout does not contain the live rewrite rules, e.g. the `rest.php` rule from the [wiki docs](../explanation/services/wiki.md#enabling-rest-api-routing)), and verified Apache rewrite support
+
+   ```bash
+   cp -n /var/www/wiki.openfoodfacts.org/.htaccess /var/www/mediawiki/.htaccess
+   grep -q 'rest\.php' /var/www/mediawiki/.htaccess
+   apachectl -M | grep -qi rewrite
+   ```
+
+1. Swapped the wiki installations and reloaded PHP-FPM. Rollback (before new uploads accumulate): move `images/` back, then swap the directories back and reload PHP-FPM again.
 
    ```bash
    cd /
@@ -82,21 +112,21 @@ This is a patch upgrade without breaking changes according to the [release notes
 
    ```bash
    cd /var/www/wiki.openfoodfacts.org/
-   export export PHP="runuser -u www-data -- $(which php8.4)"
-   export export GIT="runuser -u www-data -- $(which git)"
+   export PHP="runuser -u www-data -- $(which php8.4)"
+   export GIT="runuser -u www-data -- $(which git)"
    ```
 
 1. [Cleared pending jobs](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Clear_pending_jobs)
 
    ```bash
-   $ ${PHP} maintenance/run.php runJobs
-   PHP Warning:  Undefined array key "REMOTE_ADDR" in /var/www/wiki.openfoodfacts.org/LocalSettings.php on line 379
+   ${PHP} maintenance/run.php runJobs
    Job queue is empty.
    ```
 
 1. [Backed up the database](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Back_up_existing_files_and_the_database) with the MariaDB tools. Set the variables to the corresponding values from `/etc/mediawiki/LocalSettings.secrets.php`; `mariadb-dump` will prompt for the password.
 
    ```bash
+   set -euo pipefail
    DB_HOST='<wgDBserver>'
    DB_NAME='<wgDBname>'
    DB_USER='<wgDBuser>'
@@ -105,11 +135,20 @@ This is a patch upgrade without breaking changes according to the [release notes
 
    umask 077
    install -d -m 700 "$BACKUP_DIR"
-   set -o pipefail
    mariadb-dump --host="$DB_HOST" --user="$DB_USER" --password \
      --default-character-set=utf8mb4 --single-transaction --quick \
      "$DB_NAME" | gzip > "$BACKUP_FILE"
+   dump_status=${PIPESTATUS[0]}
+   if [ "$dump_status" -ne 0 ]; then echo "mariadb-dump failed with status $dump_status" >&2; exit 1; fi
+   test -s "$BACKUP_FILE" || { echo "backup file is empty" >&2; exit 1; }
    gzip -t "$BACKUP_FILE"
+   ```
+
+1. Backed up the live config and rewrite rules alongside the database dump
+
+   ```bash
+   CONFIG_BACKUP="/var/backups/mediawiki/${ENVIRONMENT}/config-$(date +%F-%H%M%S).tar.gz"
+   tar -czf "$CONFIG_BACKUP" -C /var/www/wiki.openfoodfacts.org LocalSettings.php .htaccess -C /var/www/wiki.openfoodfacts.org/images .htaccess
    ```
 
 1. Updated the git repo to the newest tag

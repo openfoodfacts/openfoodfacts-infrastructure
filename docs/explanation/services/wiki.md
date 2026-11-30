@@ -67,24 +67,24 @@ For updates, distinguish three sources:
 cd /var/www/wiki.openfoodfacts.org/
 export PHP="runuser -u www-data -- $(which php8.4)"
 export GIT="runuser -u www-data -- $(which git)"
+export TAG=1.43.12        # MediaWiki core tag
+export EXT_REF=REL1_43    # MobileFrontend/FlexDiagrams track the release branch; pin a commit here if you need reproducibility
 
 # Backup database and images first, then:
 ${GIT} fetch --depth=1 origin tag ${TAG}
 ${GIT} checkout ${TAG}
 ${GIT} submodule update --init --recursive --depth=1
 
-# Update manually installed Git extensions
-${GIT} -C extensions/MobileFrontend fetch --depth=1 origin ${TAG}
-${GIT} -C extensions/MobileFrontend checkout ${TAG}
-${GIT} -C extensions/FlexDiagrams fetch --depth=1 origin ${TAG}
-${GIT} -C extensions/FlexDiagrams checkout ${TAG}
+# Update manually installed Git extensions (separate ref: these repos have no 1.43.x tags)
+for EXT in MobileFrontend FlexDiagrams; do
+  ${GIT} -C extensions/${EXT} fetch --depth=1 origin ${EXT_REF}
+  ${GIT} -C extensions/${EXT} checkout ${EXT_REF}
+done
 
 ${PHP} $(which composer) update --no-dev -o
 ${PHP} maintenance/run.php update
 systemctl reload php8.4-fpm
 ```
-
-If an extension tag `${TAG}` does not exist, fall back to the matching `REL1_43` branch for that extension.
 
 ## 2026-09 upgrade notes
 
@@ -404,9 +404,10 @@ The wiki's logo should have a specific version for dark mode (light version for 
 Download and extract additional extensions:
 
 ```bash
+# NOTE: historical tarball workflow, kept for reference. Current installs use
+# composer.local.json for these two extensions.
 # Download and extract OpenIDConnect extension
-curl -fsSL https://extdist.wmflabs.org/dist/extensions/OpenIDConnect-REL1_43-9b74c08.tar.gz -o /tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz && tar -xzf /tmp/OpenIDCon
-nect-REL1_43-9b74c08.tar.gz -C /var/www/wiki.openfoodfacts.org/extensions/ && rm /tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz
+curl -fsSL https://extdist.wmflabs.org/dist/extensions/OpenIDConnect-REL1_43-9b74c08.tar.gz -o /tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz && tar -xzf /tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz -C /var/www/wiki.openfoodfacts.org/extensions/ && rm /tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz
 # Download and extract PluggableAuth extension
 curl -fsSL https://extdist.wmflabs.org/dist/extensions/PluggableAuth-REL1_43-64604a4.tar.gz -o /tmp/PluggableAuth-REL1_43-64604a4.tar.gz && tar -xzf /tmp/PluggableAuth-REL1_43-64604a4.tar.gz -C /var/www/wiki.openfoodfacts.org/extensions/ && rm /tmp/PluggableAuth-REL1_43-64604a4.tar.gz
 ```
@@ -424,12 +425,14 @@ wfLoadExtension( 'OpenIDConnect' );
 $wgPluggableAuth_EnableAutoLogin = false;
 $wgPluggableAuth_EnableLocalLogin = false; # Disable local login form as users don't have a password
 
+# NOTE: historical example. The secret below is redacted; the live value lives in
+# git-crypt-encrypted LocalSettings.*.secrets.php and must never be committed in plaintext.
 $wgPluggableAuth_Config['OpenFoodFacts Login'] = [
     'plugin' => 'OpenIDConnect',
     'data' => [
         'providerURL' => 'https://auth.openfoodfacts.net/realms/openfoodfacts',
         'clientID' => 'off-wiki-net', # Replace with your actual client ID from Keycloak
-        'clientsecret' => 'zQX3q9XkBUwXs2EmrYs7kCNcKxtZEU9f', # Replace with your actual client secret from Keycloak
+        'clientsecret' => 'REDACTED', # Replace with your actual client secret from Keycloak
         'redirectURI' => "$wgServer/index.php?title=Special:PluggableAuthLogin&action=openidconnect", # Redirect URI must match exactly
         'codeChallengeMethod' => 'S256', // Enable PKCE
     ]

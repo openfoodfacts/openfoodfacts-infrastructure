@@ -336,7 +336,7 @@ for ($x = 500; $x <= 16000; $x++) {
 #    'domain' => 'wiki.openfoodfacts.org',
 #);
 #$wgVisualEditorFullRestbaseURL = "https://wiki.openfoodfacts.org/rest.php/";
-if ( $_SERVER['REMOTE_ADDR'] == '10.1.0.104' ) {
+if ( ( $_SERVER['REMOTE_ADDR'] ?? '' ) == '10.1.0.104' ) {
   $wgGroupPermissions['*']['read'] = true;
   $wgGroupPermissions['*']['edit'] = true;
   $wgGroupPermissions['*']['writeapi'] = true;
