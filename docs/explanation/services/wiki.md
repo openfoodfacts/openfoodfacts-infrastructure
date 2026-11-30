@@ -51,11 +51,11 @@ Other extensions that could be useful in the future:
 
 ## Staging
 
-We put a basic authentication on the staging wiki to avoid being indexed by search engines and accessed by unauthorized users. It can leads to issues with VisualEditor and REST API if not properly configured.
+We put a basic authentication on the staging wiki to avoid being indexed by search engines and accessed by unauthorized users. It can lead to issues with VisualEditor and the REST API if not properly configured.
 
 ## Maintenance (Git install)
 
-Since the [2026-11-30 Git migration](../../reports/2026-11-30-mediawiki-git.md), MediaWiki core is a Git checkout with submodules, `composer.local.json` and `LocalSettings.*.php` come from `confs/ovh1-wiki/`, and uploads live in `images/`.
+Since the [2026-11-30 Git migration](../../reports/2026-11-30-mediawiki-git.md), MediaWiki core is a Git checkout with submodules; `composer.local.json` and `LocalSettings.*.php` come from `confs/ovh1-wiki/`, and uploads live in `images/`.
 
 For updates, distinguish three sources:
 
