@@ -36,6 +36,17 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
    ln -s /var/www/mediawiki/LocalSettings.php /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/LocalSettings.${ENVIRONMENT}.php
    ```
 
+1. Manually added the decrypted version of `LocalSettings.${ENVIRONMENT}.secrets.php` the CT
+
+   ```bash  
+   mkdir -p /etc/mediawiki/
+   echo EOF<<
+   REDACTED
+   EOF >> /etc/mediawiki/LocalSettings.secrets.php
+   chown -R root:www-data /etc/mediawiki/
+   chmod 640 /etc/mediawiki/LocalSettings.secrets.php
+   ```
+
 ### Upgrade
 
 This is a patch upgrade without breaking changes according to the [release notes](https://www.mediawiki.org/w/index.php?title=Release_notes/1.43&oldid=8577105).
