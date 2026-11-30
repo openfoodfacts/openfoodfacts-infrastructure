@@ -27,14 +27,14 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
 1. Shallow cloned the MediaWiki `core` repo
 
    ```bash  
-   git clone --depth=1 --branch 1.43.9 --recurse-submodules --shallow-submodules https://gerrit.wikimedia.org/r/mediawiki/core.git /var/www/mediawiki
+   runuser -u www-data -- git clone --depth=1 --branch 1.43.9 --recurse-submodules --shallow-submodules https://gerrit.wikimedia.org/r/mediawiki/core.git /var/www/mediawiki
    ```
 
 1. Symlinked the config from the correct environment and `composer.local.json`
 
    ```bash  
-   ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/LocalSettings.${ENVIRONMENT}.php /var/www/mediawiki/LocalSettings.php
-   ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/composer.local.json /var/www/mediawiki/composer.local.json
+   runuser -u www-data -- ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/LocalSettings.${ENVIRONMENT}.php /var/www/mediawiki/LocalSettings.php
+   runuser -u www-data -- ln -s /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/composer.local.json /var/www/mediawiki/composer.local.json
    ```
 
 1. Manually added the decrypted version of `LocalSettings.${ENVIRONMENT}.secrets.php` the CT
