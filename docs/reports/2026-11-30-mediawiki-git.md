@@ -40,9 +40,9 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
 
    ```bash  
    mkdir -p /etc/mediawiki/
-   echo EOF<<
+   cat << EOF > /etc/mediawiki/LocalSettings.secrets.php
    REDACTED
-   EOF >> /etc/mediawiki/LocalSettings.secrets.php
+   EOF
    chown -R root:www-data /etc/mediawiki/
    chmod 640 /etc/mediawiki/LocalSettings.secrets.php
    ```
