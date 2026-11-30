@@ -6,12 +6,6 @@ if ( !defined( 'MEDIAWIKI' ) ) {
 
 $wgServer = "https://test-wiki.openfoodfacts.org";
 
-####################################################
-# Extension: AuthProductOpener
-# wfLoadExtension( 'AuthProductOpener' );
-$wgAuthProductOpenerDomain = 'world.openfoodfacts.org';
-#wfLoadExtension( 'mediawiki-extensions-sessionprovider-productopener-master' );
-
 require_once(__DIR__ . '/LocalSettings.php');
 
 $wgPluggableAuth_Config['OpenFoodFacts Login'] = [

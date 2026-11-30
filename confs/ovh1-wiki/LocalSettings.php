@@ -179,7 +179,9 @@ $wgGroupPermissions['user']['edit']            = true;
  * @since 1.25
  */
 # Allow to hide "Log in" link via CSS; see: https://wiki.openfoodfacts.org/MediaWiki:Vector.css
-$wgAllowSiteCSSOnRestrictedPages = true;
+# Only enable if the wiki intentionally serves site-wide CSS (e.g. MediaWiki:Common.css)
+# on restricted pages; MediaWiki defaults to false due to the CSS/JS security implications.
+$wgAllowSiteCSSOnRestrictedPages = false;
 ####################################################
 
 // code adding a 'navigation' sidebar block with a login link for logged out users.
@@ -262,26 +264,6 @@ $wgNamespacesToBeSearchedDefault = [
 wfLoadExtension( 'MobileFrontend');
 $wgMFAutodetectMobileView = true;
 #$wgDefaultMobileSkin = 'vector'; // use Vector skin
-
-
-# ################################################
-# Enable the Slack extension
-#wfLoadExtension( 'SlackNotifications');
-
-# Slack extension configuration options
-$wgSlackTeamName = "Open Food Facts";
-$wgSlackUserName = "wikien";
-$wgSlackChannel = "#wiki_off";
-
-// Required. Name the message will appear to be sent from. Change this to whatever you wish it to be.
-$wgSlackFromName = $wgSitename;
-// URL into your MediaWiki installation with the trailing /.
-$wgSlackNotificationWikiUrl      = "https://wiki.openfoodfacts.org/";
-// Wiki script name. Leave this to default one if you do not have URL rewriting enabled.
-$wgWikiUrlEnding = "index.php?title=";
-// What method will be used to send the data to Slack server. By default this is "curl" which only works if the curl extension is enabled. This can be: "curl" or "file_get_contents". Default: "curl".
-$wgSlackSendMethod = "curl";
-# ###############################################
 
 
 $wgDebugLogFile = "/var/tmp/off.wiki.en-debug-{$wgDBname}.log";
