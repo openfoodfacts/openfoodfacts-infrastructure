@@ -1,0 +1,22 @@
+{
+        "require": {
+                "mediawiki/external-data": "^3.6.1",
+                "mediawiki/font-awesome": "^4.1.0",
+                "mediawiki/matomo": "^5.0.0",
+                "mediawiki/mermaid": "^6.0.2",
+                "mediawiki/openidconnect": "^8.3.0",
+                "mediawiki/pluggable-auth": "^7.5.0",
+                "mediawiki/universal-language-selector": "2025.03"
+        },
+        "repositories": [
+                {
+                        "type": "vcs",
+                        "url": "https://gerrit.wikimedia.org/r/mediawiki/extensions/ExternalData.git"
+                },
+                {
+                        "type": "vcs",
+                        "url": "https://gerrit.wikimedia.org/r/mediawiki/extensions/OpenIDConnect.git"
+                }
+
+        ]
+}

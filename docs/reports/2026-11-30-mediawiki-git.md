@@ -1,0 +1,77 @@
+# Migrating  MediaWiki to Git install
+
+Problem Statement: Currently, MediaWiki is installed manually using the [tarball](https://www.mediawiki.org/w/index.php?title=Download&oldid=8620307). This makes upgrading a bit annoying. Also, the config isnt't tracked in Git, yet.
+
+## Implementation Plan
+
+Migrate both Wiki instances to the [officially supported](https://www.mediawiki.org/w/index.php?title=Comparison_of_distribution_options&oldid=7603538#Git) [Git workflow](https://www.mediawiki.org/w/index.php?title=Download_from_Git&oldid=8266605#MediaWiki_tags_(stable_version)), add `composer.local.json`, and `LocalSettings.php` to `openfoodfacts-infrastructure` git (shortened to `ir` in this document for readability), and document the intended upgrade workflow, and perform an upgrade from `1.43.9` to `1.43.12`.
+
+## Implementation
+
+The following was done for CT 142 (`ENVIRONMENT=staging`), and CT 104 (`ENVIRONMENT=prod`) in that order.
+
+### Clone `ir`
+
+```bash
+git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfacts-infrastructure/
+```
+
+### Migrating to Git
+
+#### Preparing the existing config
+
+1. Copied `composer.local.json` from the live server and added it to `ir`
+1. Fetched `LocalSettings.php` from the live server and split it into `LocalSettings.shared.php` (for both environments), `LocalSettings.${ENVIRONMENT}.php`, and `LocalSettings.${ENVIRONMENT}.secrets.php`.
+1. Added all of the `LocalSettings*` files to `ir`, but ensureed that the `*.secret.php` file are encrypted by `git-crypt`.
+
+1. Shallow cloned the MediaWiki `core` repo
+
+   ```bash  
+   git clone --depth=1 --branch 1.43.9 --recurse-submodules --shallow-submodules https://gerrit.wikimedia.org/r/mediawiki/core.git /var/www/mediawiki
+   ```
+
+1. Symlinked configs from the correct environment
+
+   ```bash  
+   ln -s /var/www/mediawiki/LocalSettings.php /opt/openfoodfacts-infrastructure/confs/ovh1-wiki/LocalSettings.${ENVIRONMENT}.php
+   ```
+
+### Upgrade
+
+This is a patch upgrade without breaking changes according to the [release notes](https://www.mediawiki.org/w/index.php?title=Release_notes/1.43&oldid=8577105).
+
+1. Moved to wiki dir (assumed for following steps) and aliased PHP executable for later execution.
+
+   ```bash
+   cd /var/www/wiki.openfoodfacts.org/
+   export export PHP="runuser -u www-data -- $(which php8.4)"
+   ```
+
+1. [Cleared pending jobs](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Clear_pending_jobs)
+
+   ```bash
+   $ ${PHP} maintenance/run.php runJobs
+   PHP Warning:  Undefined array key "REMOTE_ADDR" in /var/www/wiki.openfoodfacts.org/LocalSettings.php on line 379
+   Job queue is empty.
+   ```
+
+1. Updated the git repo to the newest tag
+
+   ```bash
+   export TAG=1.43.12
+   git fetch --depth=1 origin tag ${TAG}
+   git checkout ${TAG}
+   git submodule update --init --recursive --depth=1
+   ```
+
+1. Updated composer deps
+
+   ```bash
+   ${PHP} $(which composer) update --no-dev -o
+   ```
+
+1. Ran MediaWiki update script
+
+   ```bash
+   ${PHP} $(which composer) update --no-dev -o
+   ```
