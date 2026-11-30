@@ -2,7 +2,7 @@
 
 * Open Food Facts wiki is based on [MediaWiki](https://www.mediawiki.org/) wiki engine.
 * It is hosted on a Debian 12 server with Apache2, PHP-FPM (Sury) and MariaDB.
-* It is installed on a LXC container managed by Proxmox VE: CT 141 on ovh1 server.
+* It is hosted on LXC containers managed by Proxmox VE on the ovh1 server: CT 104 (prod) and CT 142 (staging).
 * In 2025-12, we upgraded MediaWiki 1.35.2 to 1.43.
 
 ## Good practices
@@ -17,12 +17,12 @@ Used extensions are listed here: https://wiki.openfoodfacts.org/Special:Version
 
 The following extensions are installed and/or used:
 
-* Interwiki: installed with MediaWiki (and Merged into core MediaWiki 1.44): https://www.mediawiki.* Replace Text: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Replace_Text
+* Interwiki: installed with MediaWiki (and merged into core in MediaWiki 1.44): https://www.mediawiki.org/wiki/Extension:Interwiki
+* Replace Text: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Replace_Text
 * WikiEditor: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:WikiEditor
 * VisualEditor: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:VisualEditor
 * Parser hooks:
   * Cite: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Cite
-org/wiki/Extension:Interwiki
   * CategoryTree: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:CategoryTree
   * InputBox: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:InputBox
   * ParserFunctions: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:ParserFunctions
@@ -86,7 +86,13 @@ ${PHP} maintenance/run.php update
 systemctl reload php8.4-fpm
 ```
 
-## 2026-09 upgrade notes
+## Historical upgrade notes (tarball era)
+
+> The sections below are kept as a historical record of the tarball-based
+> workflow and are intentionally left unchanged. For current operations, see
+> [Maintenance (Git install)](#maintenance-git-install).
+
+### 2026-09 upgrade notes
 
 * Debian was upgraded from 11 to 12. See the [separate report](../../reports/2026-09-14-ovh1-104-debian-upgrade.md) for more information.
 * MediaWiki itself was upgraded from 1.43.5 to 1.43.9. The upgrade steps from [2025](#2025-12-upgrade-notes) were followed, and the upgrade was unremarkable (which is a good thing in this case 😉).
@@ -102,7 +108,7 @@ systemctl reload php8.4-fpm
   | PluggableAuth | 7.5.0 | 7.5.0 | ✅ | no update, just moved to `composer.local.json` |
   | OpenID Connect | 8.3.0 | 8.3.0 | ✅ | no update, just moved to `composer.local.json` |
 
-## 2025-12 upgrade notes
+### 2025-12 upgrade notes
 
 * MediaWiki 1.35.2 is used in production.
 * [MediaWiki 1.43](https://www.mediawiki.org/wiki/MediaWiki_1.43) is the latest LTS version ([supported until December 2027](https://www.mediawiki.org/wiki/Version_lifecycle#Versions_and_their_end-of-life)).
@@ -177,7 +183,7 @@ chmod -R 755 /var/www/wiki.openfoodfacts.org/cache
 
 
 
-### Updating some extensions
+#### Updating some extensions
 
 ```bash
 # Update some extensions
@@ -194,15 +200,15 @@ rm ./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 
 
 
-### Visual Editor issue
+#### Visual Editor issue
 
 If the interface only shows the wikitext editor instead of the Visual Editor, even after enabling the VisualEditor extension, it can be because you're browsing the wiki in "mobile mode". To fix this, switch to the desktop mode by clicking on the "Desktop site" link at the bottom of the page. VisualEditor is not supported in mobile mode.
 
 
 
-### Code change for wiki look and feel
+#### Code change for wiki look and feel
 
-#### Vector-2022 skin usage
+##### Vector-2022 skin usage
 ```php
 // Vector-2022 should be used instead of Vector. In LocalSettings.php:
 $wgDefaultSkin = "vector-2022";
@@ -216,7 +222,7 @@ $wgDefaultUserOptions['vector-theme'] = 'os';
 ```
 
 
-#### Logo configuration
+##### Logo configuration
 
 With the Vector-2022 skin, the logo configuration has changed. Instead of using the old `$wgLogo` variable, we now use the `$wgLogos` array to define multiple logo versions for different uses.
 
@@ -269,7 +275,7 @@ We also have modified the [CSS related to Vector](https://test-wiki.openfoodfact
 
 
 
-### Font awesome extension usage
+#### Font awesome extension usage
 
 ```php
 // In LocalSettings.php
@@ -283,7 +289,7 @@ Verify it's working:
 
 
 
-### Code changes for custom extensions
+#### Code changes for custom extensions
 
 ```bash
 nano /var/www/wiki.openfoodfacts.org/extensions/AuthProductOpener/AuthProductOpener.body.php
@@ -349,7 +355,7 @@ $user = RequestContext::getMain()->getUser();
 
 
 
-### Enabling REST API routing
+#### Enabling REST API routing
 
 The REST API is required for search-as-you-type functionality. The API needs proper URL rewriting to work correctly.
 
@@ -393,13 +399,13 @@ Once working, search-as-you-type should function in the browser.
 
 
 
-### Dark mode
+#### Dark mode
 
 There are several things to be addressed for better dark mode support.
 
 The wiki's logo should have a specific version for dark mode (light version for dark background).
 
-### OpenID Connect Auth
+#### OpenID Connect Auth
 
 Download and extract additional extensions:
 
