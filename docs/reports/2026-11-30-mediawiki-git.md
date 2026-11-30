@@ -67,6 +67,24 @@ This is a patch upgrade without breaking changes according to the [release notes
    Job queue is empty.
    ```
 
+1. [Backed up the database](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Back_up_existing_files_and_the_database) with the MariaDB tools. Set the variables to the corresponding values from `/etc/mediawiki/LocalSettings.secrets.php`; `mariadb-dump` will prompt for the password.
+
+   ```bash
+   DB_HOST='<wgDBserver>'
+   DB_NAME='<wgDBname>'
+   DB_USER='<wgDBuser>'
+   BACKUP_DIR="/var/backups/mediawiki/${ENVIRONMENT}"
+   BACKUP_FILE="${BACKUP_DIR}/${DB_NAME}-$(date +%F-%H%M%S).sql.gz"
+
+   umask 077
+   install -d -m 700 "$BACKUP_DIR"
+   set -o pipefail
+   mariadb-dump --host="$DB_HOST" --user="$DB_USER" --password \
+     --default-character-set=utf8mb4 --single-transaction --quick \
+     "$DB_NAME" | gzip > "$BACKUP_FILE"
+   gzip -t "$BACKUP_FILE"
+   ```
+
 1. Updated the git repo to the newest tag
 
    ```bash
