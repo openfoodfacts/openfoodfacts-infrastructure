@@ -1,6 +1,6 @@
-# Migrating  MediaWiki to Git install
+# Migrating MediaWiki to Git install
 
-Problem Statement: Currently, MediaWiki is installed manually using the [tarball](https://www.mediawiki.org/w/index.php?title=Download&oldid=8620307). This makes upgrading a bit annoying. Also, the config isnt't tracked in Git, yet.
+Problem Statement: Currently, MediaWiki is installed manually using the [tarball](https://www.mediawiki.org/w/index.php?title=Download&oldid=8620307). This makes upgrading a bit annoying. Also, the config isn't tracked in Git, yet.
 
 ## Implementation Plan
 
@@ -107,17 +107,6 @@ export ENVIRONMENT=staging # or: export ENVIRONMENT=prod
    apachectl -M | grep -qi rewrite
    ```
 
-1. Cleared pending jobs on the old installation before taking the backup (sample output shown)
-
-   ```bash
-   set -euo pipefail
-   cd /var/www/wiki.openfoodfacts.org/
-   export PHP="runuser -u www-data -- php8.4"
-   ${PHP} maintenance/run.php runJobs
-   # Sample output:
-   # Job queue is empty.
-   ```
-
 1. [Backed up the database](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Back_up_existing_files_and_the_database) with the MariaDB tools. Set the variables to the corresponding values from `/etc/mediawiki/LocalSettings.secrets.php`; `mariadb-dump` will prompt for the password.
 
    ```bash
@@ -139,6 +128,17 @@ export ENVIRONMENT=staging # or: export ENVIRONMENT=prod
    fi
    test -s "$BACKUP_FILE" || { echo "backup file is empty" >&2; exit 1; }
    gzip -t "$BACKUP_FILE"
+   ```
+
+1. Cleared pending jobs on the old installation before upgrading (sample output shown)
+
+   ```bash
+   set -euo pipefail
+   cd /var/www/wiki.openfoodfacts.org/
+   export PHP="runuser -u www-data -- php8.4"
+   ${PHP} maintenance/run.php runJobs
+   # Sample output:
+   # Job queue is empty.
    ```
 
 1. Backed up the live config and rewrite rules alongside the database dump
