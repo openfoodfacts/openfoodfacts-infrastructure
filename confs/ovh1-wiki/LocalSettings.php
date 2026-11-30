@@ -224,7 +224,8 @@ $wgDefaultUserOptions['wikieditor-publish'] = 1;
 
 # End of automatically generated settings.
 # Add more configuration options below.
-$wgShowExceptionDetails = true;
+# Only enable temporarily when debugging; never leave this on in production.
+$wgShowExceptionDetails = false;
 $wgFavicon = "$wgScriptPath/images/favicon.ico";
 
 $wgExtraNamespaces[500] = "Bug";
