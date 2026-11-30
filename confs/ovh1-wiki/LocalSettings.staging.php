@@ -4,9 +4,6 @@ if ( !defined( 'MEDIAWIKI' ) ) {
 	exit;
 }
 
-# Load environment-specific values before the shared configuration.
-require_once(__DIR__ . '/LocalSettings.staging.secrets.php');
-
 $wgServer = "https://test-wiki.openfoodfacts.org";
 
 ####################################################

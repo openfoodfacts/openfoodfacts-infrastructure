@@ -5,6 +5,10 @@ if ( !defined( 'MEDIAWIKI' ) ) {
 	exit;
 }
 
+# File containing secret configuration values, has to be uploaded to the server separately
+# after decrypting it with the appropriate method for your environment.
+require_once('/etc/mediawiki/LocalSettings.secrets.php');
+
 ## Uncomment this to disable output compression
 # $wgDisableOutputCompression = true;
 

@@ -4,9 +4,6 @@ if ( !defined( 'MEDIAWIKI' ) ) {
 	exit;
 }
 
-# Load environment-specific values before the shared configuration.
-require_once(__DIR__ . '/LocalSettings.prod.secrets.php');
-
 $wgServer = "https://wiki.openfoodfacts.org";
 
 # Experimental charset support for MySQL 5.0.
