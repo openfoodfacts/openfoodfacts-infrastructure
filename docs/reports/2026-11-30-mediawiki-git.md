@@ -85,5 +85,5 @@ This is a patch upgrade without breaking changes according to the [release notes
 1. Ran MediaWiki update script
 
    ```bash
-   ${PHP} $(which composer) update --no-dev -o
+   ${PHP} maintenance/run.php update
    ```
