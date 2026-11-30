@@ -48,15 +48,33 @@ git clone --depth=5 --branch=develop https://github.com/openfoodfacts/openfoodfa
    chmod 640 /etc/mediawiki/LocalSettings.secrets.php
    ```
 
+1. Moved the existing `images` directory into the prepared installation. The default `images` directory from the Git checkout is moved aside first
+
+   ```bash
+   runuser -u www-data -- ln -s mv /var/www/mediawiki/images /var/www/mediawiki/images.default
+   runuser -u www-data -- ln -s mv -T /var/www/wiki.openfoodfacts.org/images /var/www/mediawiki/images
+   runuser -u www-data -- ln -s rmdir /var/www/mediawiki/images.default
+   ```
+
+1. Swapped the wiki installations and reloaded PHP-FPM
+
+   ```bash
+   cd /
+   runuser -u www-data -- ln -s mv /var/www/wiki.openfoodfacts.org /var/www/wiki.openfoodfacts.org.old
+   runuser -u www-data -- ln -s mv /var/www/mediawiki /var/www/wiki.openfoodfacts.org
+   systemctl reload php8.4-fpm
+   ```
+
 ### Upgrade
 
 This is a patch upgrade without breaking changes according to the [release notes](https://www.mediawiki.org/w/index.php?title=Release_notes/1.43&oldid=8577105).
 
-1. Moved to wiki dir (assumed for following steps) and aliased PHP executable for later execution.
+1. Moved to wiki dir (assumed for following steps) and aliased PHP and git executables for later execution.
 
    ```bash
    cd /var/www/wiki.openfoodfacts.org/
    export export PHP="runuser -u www-data -- $(which php8.4)"
+   export export GIT="runuser -u www-data -- $(which git)"
    ```
 
 1. [Cleared pending jobs](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Clear_pending_jobs)
@@ -89,9 +107,9 @@ This is a patch upgrade without breaking changes according to the [release notes
 
    ```bash
    export TAG=1.43.12
-   git fetch --depth=1 origin tag ${TAG}
-   git checkout ${TAG}
-   git submodule update --init --recursive --depth=1
+   ${GIT} fetch --depth=1 origin tag ${TAG}
+   ${GIT} checkout ${TAG}
+   ${GIT} submodule update --init --recursive --depth=1
    ```
 
 1. Updated composer deps
