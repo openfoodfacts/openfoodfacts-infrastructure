@@ -64,13 +64,18 @@ For updates, distinguish three sources:
 * `MobileFrontend` and `FlexDiagrams`: separate Git checkouts on `REL1_43`, updated via git.
 
 ```bash
+set -euo pipefail
+
 cd /var/www/wiki.openfoodfacts.org/
 export PHP="runuser -u www-data -- php8.4"
 export GIT="runuser -u www-data -- $(which git)"
 export TAG=1.43.12        # MediaWiki core tag
 export EXT_REF=REL1_43    # MobileFrontend/FlexDiagrams track the release branch; pin a commit here if you need reproducibility
 
-# Backup database and images first, then:
+# Clear pending jobs first. Back up the database and images before upgrading;
+# see the migration report for the exact commands.
+${PHP} maintenance/run.php runJobs
+
 ${GIT} fetch --depth=1 origin tag ${TAG}
 ${GIT} checkout ${TAG}
 # Reset composer-generated changes inside submodules (notably vendor/).
@@ -79,12 +84,15 @@ ${GIT} checkout ${TAG}
 ${GIT} submodule foreach --recursive 'git reset --hard -q && git clean -fdq'
 ${GIT} submodule update --init --recursive --depth=1
 
-# Update manually installed Git extensions (separate ref: these repos have no 1.43.x tags)
+# Update manually installed Git extensions (separate ref: these repos have no 1.43.x tags).
+# `fetch` only updates FETCH_HEAD/origin/REL1_43; `checkout -B` moves the local branch.
 for EXT in MobileFrontend FlexDiagrams; do
-  ${GIT} -C extensions/${EXT} fetch --depth=1 origin ${EXT_REF}
-  ${GIT} -C extensions/${EXT} checkout ${EXT_REF}
+  ${GIT} -C "extensions/${EXT}" fetch --depth=1 origin "${EXT_REF}"
+  ${GIT} -C "extensions/${EXT}" checkout -B "${EXT_REF}" FETCH_HEAD
 done
 
+# On production, set $wgReadOnly in LocalSettings.prod.php (or stop Apache)
+# before the database update, then remove it again.
 ${PHP} $(which composer) update --no-dev -o
 ${PHP} maintenance/run.php update
 systemctl reload php8.4-fpm
