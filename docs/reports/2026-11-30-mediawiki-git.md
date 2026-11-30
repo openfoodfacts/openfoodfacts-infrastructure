@@ -75,7 +75,7 @@ export ENVIRONMENT=staging # or: export ENVIRONMENT=prod
 
    ```bash
    cd /var/www/mediawiki/
-   runuser -u www-data -- $(which composer) update --no-dev -o
+   runuser -u www-data -- php8.4 $(which composer) update --no-dev -o
    ```
 
 1. Moved the existing `images` directory into the prepared installation. The default `images` directory from the Git checkout is moved aside first; its `.htaccess` is kept only if the existing upload directory does not already contain one
@@ -112,8 +112,9 @@ This is a patch upgrade without breaking changes according to the [release notes
 
    ```bash
    cd /var/www/wiki.openfoodfacts.org/
-   export PHP="runuser -u www-data -- $(which php8.4)"
+   export PHP="runuser -u www-data -- php8.4"
    export GIT="runuser -u www-data -- $(which git)"
+   ${PHP} -v # must show PHP 8.4; plain `php`/`composer` would use the default PHP via shebang
    ```
 
 1. [Cleared pending jobs](https://www.mediawiki.org/w/index.php?title=Manual:Upgrading&oldid=8454587#Clear_pending_jobs)

@@ -65,7 +65,7 @@ For updates, distinguish three sources:
 
 ```bash
 cd /var/www/wiki.openfoodfacts.org/
-export PHP="runuser -u www-data -- $(which php8.4)"
+export PHP="runuser -u www-data -- php8.4"
 export GIT="runuser -u www-data -- $(which git)"
 export TAG=1.43.12        # MediaWiki core tag
 export EXT_REF=REL1_43    # MobileFrontend/FlexDiagrams track the release branch; pin a commit here if you need reproducibility
