@@ -70,8 +70,8 @@ map $request_method $request_method_options {
 # - CORS preflight requests (OPTIONS): browsers send them before cross-origin
 #   requests with custom headers (e.g. X-User-Agent), but without the header values,
 #   so they cannot match the User-Agent whitelist. They are cheap (answered by
-#   the Product Opener nginx without hitting the backend), and if they are rejected,
-#   browsers report the actual request as a CORS error.
+#   the Product Opener nginx without hitting the Apache/mod_perl backend),
+#   and if they are rejected, browsers report the actual request as a CORS error.
 map "$whitelist_by_ip_and_ua$request_method_options" $rl_exempt {
    00    0;
    default    1;
