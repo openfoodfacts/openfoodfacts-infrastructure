@@ -7,6 +7,8 @@
 # - known crawlers (based on their User-Agent)
 # - logged-in users (based on the presence of an authentication cookie)
 # - whitelisted IPs
+# Whitelisted IPs and User-Agents, and CORS preflight requests (OPTIONS),
+# are exempted from all rate limits (see $rl_exempt).
 
 # Exclude specific IP addresses from rate-limit (for both "/" and facets rate-limiters)
 geo $whitelist_by_ip {
@@ -45,15 +47,6 @@ map $cookie_session $auth {
     '' 0;  # Cookie is not present (empty value), set `$auth=0`
 }
 
-map $whitelist_by_ip $rl_per_ip_key {
-   0     $binary_remote_addr;
-   # In limit_req_zone, requests with an empty key are not accounted. See:
-   # https://nginx.org/en/docs/http/ngx_http_limit_req_module.html#limit_req_zone
-   # So if the IP address is in the whitelist, it disables the rate-limiter for
-   # this IP.
-   1     "";
-}
-
 # Add a whitelist of allowed clients that have a specific IP address or User-Agent
 map "$whitelist_by_ip$whitelist_by_ua" $whitelist_by_ip_and_ua {
    11    1;
@@ -65,6 +58,32 @@ map "$whitelist_by_ip$whitelist_by_ua" $whitelist_by_ip_and_ua {
 map $request_method $request_method_get {
     default 0;
     GET 1;
+}
+
+map $request_method $request_method_options {
+    default 0;
+    OPTIONS 1;
+}
+
+# Requests that are exempted from all rate limits:
+# - clients whitelisted by IP address or User-Agent
+# - CORS preflight requests (OPTIONS): browsers send them before cross-origin
+#   requests with custom headers (e.g. X-User-Agent), but without the header values,
+#   so they cannot match the User-Agent whitelist. They are cheap (answered by
+#   the Product Opener nginx without hitting the Apache/mod_perl backend),
+#   and if they are rejected, browsers report the actual request as a CORS error.
+map "$whitelist_by_ip_and_ua$request_method_options" $rl_exempt {
+   00    0;
+   default    1;
+}
+
+map $rl_exempt $rl_per_ip_key {
+   0     $binary_remote_addr;
+   # In limit_req_zone, requests with an empty key are not accounted. See:
+   # https://nginx.org/en/docs/http/ngx_http_limit_req_module.html#limit_req_zone
+   # So if the IP address or User-Agent is in the whitelist,
+   # it disables the rate-limiter for this request.
+   1     "";
 }
 
 # Add a key for a global rate-limiter (all IP addresses) for requests:
@@ -85,15 +104,15 @@ map "$whitelist_by_ip_and_ua$request_method_get" $rl_api_global_key {
    default    "";
 }
 
-map "$whitelist_by_ip_and_ua$auth" $rl_search_key {
+map "$rl_exempt$auth" $rl_search_key {
    00   "search";
    default    "";
 }
 
-map "$whitelist_by_ip_and_ua$auth" $block_facet_query {
-   # $whitelist_by_ip_and_ua$auth values:
+map "$rl_exempt$auth" $block_facet_query {
+   # $rl_exempt$auth values:
    # - "00" = not whitelisted + not logged in -> block facet query
-   # - "1X" = whitelisted -> don't block
+   # - "1X" = whitelisted or CORS preflight -> don't block
    # - "01" = not whitelisted + logged in -> don't block
    00   1;
    default    0;
@@ -254,11 +273,23 @@ server {
         #proxy_buffering off;
         include snippets/backend-proxy.conf;
     }
+    # Error pages (502, 503 including rate limiting with limit_req_status 503)
+    # and rate limiting (429) responses get CORS headers,
+    # otherwise browsers report them as CORS errors
     location ~* 502\.(html|jpg)  {
+       include snippets/error-cors-headers.conf;
        root /opt/openfoodfacts-infrastructure/html/;
     }
     location = /503.html  {
+       include snippets/error-cors-headers.conf;
        root /opt/openfoodfacts-infrastructure/html/;
+    }
+    location @rate_limited {
+       include snippets/error-cors-headers.conf;
+       add_header Retry-After 60 always;
+       type { };  # force all pages to default_type
+       default_type application/json;
+       return 429 '{"status":"failure","error":"rate_limited","message":"Too many requests, see https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits"}\n';
     }
     location ~* stop-crawling.txt  {
        root /opt/openfoodfacts-infrastructure/html/;
