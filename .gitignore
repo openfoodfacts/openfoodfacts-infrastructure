@@ -191,3 +191,6 @@ scripts/mirabelle/*.db-wal
 scripts/mirabelle/*.csv
 scripts/mirabelle/*.tsv
 scripts/mirabelle/*.log
+
+# nginx rate limit tokens (secret, server only)
+confs/scaleway-proxy/nginx/conf.d/rate_limit_tokens*.map

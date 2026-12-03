@@ -4,4 +4,4 @@
 # Generate a token with: openssl rand -hex 32
 
 # <client name and contact>
-"replace-with-a-random-token" 1;
+# "<token>" 1;
