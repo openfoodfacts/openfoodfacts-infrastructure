@@ -1,0 +1,7 @@
+# Tokens that are not rate-limited, sent by clients in the X-OFF-Rate-Limit-Token header.
+# Copy to /etc/nginx/conf.d/rate_limit_tokens.map on the proxy (never commit it),
+# one line per client, then: nginx -t && systemctl reload nginx
+# Generate a token with: openssl rand -hex 32
+
+# <client name and contact>
+# "<token>" 1;

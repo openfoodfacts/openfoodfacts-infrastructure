@@ -61,12 +61,19 @@ map $cookie_session $auth {
     '' 0;  # Cookie is not present (empty value), set `$auth=0`
 }
 
-# Add a whitelist of allowed clients that have a specific IP address or User-Agent
-map "$whitelist_by_ip$whitelist_by_ua" $whitelist_by_ip_and_ua {
-   11    1;
-   01    1;
-   10    1;
-   default    0;
+# Whitelist by a secret token in the X-OFF-Rate-Limit-Token header.
+# The tokens are only on the server, in /etc/nginx/conf.d/rate_limit_tokens.map
+# (see conf.d/rate_limit_tokens.map.example). The wildcard lets nginx start
+# when the file does not exist.
+map $http_x_off_rate_limit_token $whitelist_by_token {
+    default 0;
+    include conf.d/rate_limit_tokens*.map;
+}
+
+# Add a whitelist of allowed clients that have a specific IP address, User-Agent or token
+map "$whitelist_by_ip$whitelist_by_ua$whitelist_by_token" $whitelist_by_ip_and_ua {
+   000    0;
+   default    1;
 }
 
 map $request_method $request_method_get {
