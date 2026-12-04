@@ -287,7 +287,7 @@ server {
     location @rate_limited {
        include snippets/error-cors-headers.conf;
        add_header Retry-After 60 always;
-       type { };  # force all pages to default_type
+       types { }  # force all pages to default_type
        default_type application/json;
        return 429 '{"status":"failure","error":"rate_limited","message":"Too many requests, see https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits"}\n';
     }
