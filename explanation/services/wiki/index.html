@@ -1993,6 +1993,29 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#maintenance-git-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintenance (Git install)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#historical-upgrade-notes-tarball-era" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historical upgrade notes (tarball era)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Historical upgrade notes (tarball era)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
   <a href="#2026-09-upgrade-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2002,8 +2025,8 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
+        
+          <li class="md-nav__item">
   <a href="#2025-12-upgrade-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2128,6 +2151,11 @@
       
     </span>
   </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -7857,6 +7885,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reports/2026-11-30-mediawiki-git/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating MediaWiki to Git install
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7933,6 +7989,29 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#maintenance-git-install" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Maintenance (Git install)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#historical-upgrade-notes-tarball-era" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Historical upgrade notes (tarball era)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Historical upgrade notes (tarball era)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
   <a href="#2026-09-upgrade-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7942,8 +8021,8 @@
   </a>
   
 </li>
-      
-        <li class="md-nav__item">
+        
+          <li class="md-nav__item">
   <a href="#2025-12-upgrade-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8075,6 +8154,11 @@
     </nav>
   
 </li>
+        
+      </ul>
+    </nav>
+  
+</li>
       
     </ul>
   
@@ -8107,7 +8191,7 @@
 <ul>
 <li>Open Food Facts wiki is based on <a href="https://www.mediawiki.org/">MediaWiki</a> wiki engine.</li>
 <li>It is hosted on a Debian 12 server with Apache2, PHP-FPM (Sury) and MariaDB.</li>
-<li>It is installed on a LXC container managed by Proxmox VE: CT 141 on ovh1 server.</li>
+<li>It is hosted on LXC containers managed by Proxmox VE on the ovh1 server: CT 104 (prod) and CT 142 (staging).</li>
 <li>In 2025-12, we upgraded MediaWiki 1.35.2 to 1.43.</li>
 </ul>
 <h2 id="good-practices">Good practices<a class="headerlink" href="#good-practices" title="Permanent link">#</a></h2>
@@ -8120,12 +8204,12 @@
 <p>Used extensions are listed here: https://wiki.openfoodfacts.org/Special:Version</p>
 <p>The following extensions are installed and/or used:</p>
 <ul>
-<li>Interwiki: installed with MediaWiki (and Merged into core MediaWiki 1.44): https://www.mediawiki.* Replace Text: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Replace_Text</li>
+<li>Interwiki: installed with MediaWiki (and merged into core in MediaWiki 1.44): https://www.mediawiki.org/wiki/Extension:Interwiki</li>
+<li>Replace Text: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Replace_Text</li>
 <li>WikiEditor: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:WikiEditor</li>
 <li>VisualEditor: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:VisualEditor</li>
 <li>Parser hooks:<ul>
-<li>Cite: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Cite
-org/wiki/Extension:Interwiki</li>
+<li>Cite: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:Cite</li>
 <li>CategoryTree: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:CategoryTree</li>
 <li>InputBox: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:InputBox</li>
 <li>ParserFunctions: installed with MediaWiki: https://www.mediawiki.org/wiki/Extension:ParserFunctions</li>
@@ -8137,22 +8221,19 @@ org/wiki/Extension:Interwiki</li>
 </ul>
 </li>
 </ul>
-<p>These extensions have been manually installed:</p>
+<p>These extensions are managed via <code>composer.local.json</code> (<code>confs/ovh1-wiki/composer.local.json</code>):</p>
 <ul>
-<li>MobileFrontend: https://www.mediawiki.org/wiki/Extension:MobileFrontend</li>
 <li>FontAwesome: https://www.mediawiki.org/wiki/Extension:FontAwesome</li>
 <li>UniversalLanguageSelector: https://www.mediawiki.org/wiki/Extension:UniversalLanguageSelector</li>
-<li>Matomo: https://www.mediawiki.org/wiki/Extension:Matomo<ul>
-<li>There is 5.0 version but 4.0 is working fine without issues.</li>
-</ul>
-</li>
+<li>Matomo: https://www.mediawiki.org/wiki/Extension:Matomo</li>
 <li>ExternalData: https://www.mediawiki.org/wiki/Extension:ExternalData</li>
+<li>Mermaid: https://www.mediawiki.org/wiki/Extension:Mermaid</li>
 <li>PluggableAuth: https://www.mediawiki.org/wiki/Extension:PluggableAuth</li>
 <li>OpenID Connect: https://www.mediawiki.org/wiki/Extension:OpenID_Connect</li>
 </ul>
-<p>These extensions are currently tested:</p>
+<p>These extensions are installed as separate Git checkouts (<code>REL1_43</code>), because they are not available via composer:</p>
 <ul>
-<li>Mermaid: https://www.mediawiki.org/wiki/Extension:Mermaid</li>
+<li>MobileFrontend: https://www.mediawiki.org/wiki/Extension:MobileFrontend</li>
 <li>FlexDiagrams: https://www.mediawiki.org/wiki/Extension:FlexDiagrams</li>
 </ul>
 <p>Other extensions that could be useful in the future:</p>
@@ -8160,8 +8241,55 @@ org/wiki/Extension:Interwiki</li>
 <li>SlackNotifications: https://www.mediawiki.org/wiki/Extension:SlackNotifications ; we were using it in the past but "This extension is incompatible with MediaWiki 1.39 or any later release!"</li>
 </ul>
 <h2 id="staging">Staging<a class="headerlink" href="#staging" title="Permanent link">#</a></h2>
-<p>We put a basic authentication on the staging wiki to avoid being indexed by search engines and accessed by unauthorized users. It can leads to issues with VisualEditor and REST API if not properly configured.</p>
-<h2 id="2026-09-upgrade-notes">2026-09 upgrade notes<a class="headerlink" href="#2026-09-upgrade-notes" title="Permanent link">#</a></h2>
+<p>We put a basic authentication on the staging wiki to avoid being indexed by search engines and accessed by unauthorized users. It can lead to issues with VisualEditor and the REST API if not properly configured.</p>
+<h2 id="maintenance-git-install">Maintenance (Git install)<a class="headerlink" href="#maintenance-git-install" title="Permanent link">#</a></h2>
+<p>Since the <a href="../../../reports/2026-11-30-mediawiki-git/">2026-11-30 Git migration</a>, MediaWiki core is a Git checkout with submodules; <code>composer.local.json</code> and <code>LocalSettings.*.php</code> come from <code>confs/ovh1-wiki/</code>, and uploads live in <code>images/</code>.</p>
+<p>For updates, distinguish three sources:</p>
+<ul>
+<li>Core + bundled skins/extensions: Git submodules of <code>mediawiki/core</code>.</li>
+<li><code>composer.local.json</code> extensions: updated via composer.</li>
+<li><code>MobileFrontend</code> and <code>FlexDiagrams</code>: separate Git checkouts on <code>REL1_43</code>, updated via git.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+<span class="nb">cd</span><span class="w"> </span>/var/www/wiki.openfoodfacts.org/
+<span class="nb">export</span><span class="w"> </span><span class="nv">PHP</span><span class="o">=</span><span class="s2">"runuser -u www-data -- php8.4"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">GIT</span><span class="o">=</span><span class="s2">"runuser -u www-data -- </span><span class="k">$(</span>which<span class="w"> </span>git<span class="k">)</span><span class="s2">"</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">TAG</span><span class="o">=</span><span class="m">1</span>.43.12<span class="w">        </span><span class="c1"># MediaWiki core tag</span>
+<span class="nb">export</span><span class="w"> </span><span class="nv">EXT_REF</span><span class="o">=</span>REL1_43<span class="w">    </span><span class="c1"># MobileFrontend/FlexDiagrams track the release branch; pin a commit here if you need reproducibility</span>
+
+<span class="c1"># Clear pending jobs first. Back up the database and images before upgrading;</span>
+<span class="c1"># see the migration report for the exact commands.</span>
+<span class="si">${</span><span class="nv">PHP</span><span class="si">}</span><span class="w"> </span>maintenance/run.php<span class="w"> </span>runJobs
+
+<span class="si">${</span><span class="nv">GIT</span><span class="si">}</span><span class="w"> </span>fetch<span class="w"> </span>--depth<span class="o">=</span><span class="m">1</span><span class="w"> </span>origin<span class="w"> </span>tag<span class="w"> </span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span>
+<span class="si">${</span><span class="nv">GIT</span><span class="si">}</span><span class="w"> </span>checkout<span class="w"> </span><span class="si">${</span><span class="nv">TAG</span><span class="si">}</span>
+<span class="c1"># Reset composer-generated changes inside submodules (notably vendor/).</span>
+<span class="c1"># WARNING: discards local modifications in submodule working trees;</span>
+<span class="c1"># they are regenerated by the `composer update` step below.</span>
+<span class="si">${</span><span class="nv">GIT</span><span class="si">}</span><span class="w"> </span>submodule<span class="w"> </span>foreach<span class="w"> </span>--recursive<span class="w"> </span><span class="s1">'git reset --hard -q &amp;&amp; git clean -fdq'</span>
+<span class="si">${</span><span class="nv">GIT</span><span class="si">}</span><span class="w"> </span>submodule<span class="w"> </span>update<span class="w"> </span>--init<span class="w"> </span>--recursive<span class="w"> </span>--depth<span class="o">=</span><span class="m">1</span>
+
+<span class="c1"># Update manually installed Git extensions (separate ref: these repos have no 1.43.x tags).</span>
+<span class="c1"># `fetch` only updates FETCH_HEAD/origin/REL1_43; `checkout -B` moves the local branch.</span>
+<span class="k">for</span><span class="w"> </span>EXT<span class="w"> </span><span class="k">in</span><span class="w"> </span>MobileFrontend<span class="w"> </span>FlexDiagrams<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="si">${</span><span class="nv">GIT</span><span class="si">}</span><span class="w"> </span>-C<span class="w"> </span><span class="s2">"extensions/</span><span class="si">${</span><span class="nv">EXT</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>fetch<span class="w"> </span>--depth<span class="o">=</span><span class="m">1</span><span class="w"> </span>origin<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">EXT_REF</span><span class="si">}</span><span class="s2">"</span>
+<span class="w">  </span><span class="si">${</span><span class="nv">GIT</span><span class="si">}</span><span class="w"> </span>-C<span class="w"> </span><span class="s2">"extensions/</span><span class="si">${</span><span class="nv">EXT</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>checkout<span class="w"> </span>-B<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">EXT_REF</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>FETCH_HEAD
+<span class="k">done</span>
+
+<span class="c1"># On production, set $wgReadOnly in LocalSettings.prod.php (or stop Apache)</span>
+<span class="c1"># before the database update, then remove it again.</span>
+<span class="si">${</span><span class="nv">PHP</span><span class="si">}</span><span class="w"> </span><span class="k">$(</span>which<span class="w"> </span>composer<span class="k">)</span><span class="w"> </span>update<span class="w"> </span>--no-dev<span class="w"> </span>-o
+<span class="si">${</span><span class="nv">PHP</span><span class="si">}</span><span class="w"> </span>maintenance/run.php<span class="w"> </span>update
+systemctl<span class="w"> </span>reload<span class="w"> </span>php8.4-fpm
+</code></pre></div>
+<h2 id="historical-upgrade-notes-tarball-era">Historical upgrade notes (tarball era)<a class="headerlink" href="#historical-upgrade-notes-tarball-era" title="Permanent link">#</a></h2>
+<blockquote>
+<p>The sections below are kept as a historical record of the tarball-based
+workflow and are intentionally left unchanged. For current operations, see
+<a href="#maintenance-git-install">Maintenance (Git install)</a>.</p>
+</blockquote>
+<h3 id="2026-09-upgrade-notes">2026-09 upgrade notes<a class="headerlink" href="#2026-09-upgrade-notes" title="Permanent link">#</a></h3>
 <ul>
 <li>Debian was upgraded from 11 to 12. See the <a href="../../../reports/2026-09-14-ovh1-104-debian-upgrade/">separate report</a> for more information.</li>
 <li>MediaWiki itself was upgraded from 1.43.5 to 1.43.9. The upgrade steps from <a href="#2025-12-upgrade-notes">2025</a> were followed, and the upgrade was unremarkable (which is a good thing in this case 😉).</li>
@@ -8231,7 +8359,7 @@ org/wiki/Extension:Interwiki</li>
 </table>
 </li>
 </ul>
-<h2 id="2025-12-upgrade-notes">2025-12 upgrade notes<a class="headerlink" href="#2025-12-upgrade-notes" title="Permanent link">#</a></h2>
+<h3 id="2025-12-upgrade-notes">2025-12 upgrade notes<a class="headerlink" href="#2025-12-upgrade-notes" title="Permanent link">#</a></h3>
 <ul>
 <li>MediaWiki 1.35.2 is used in production.</li>
 <li><a href="https://www.mediawiki.org/wiki/MediaWiki_1.43">MediaWiki 1.43</a> is the latest LTS version (<a href="https://www.mediawiki.org/wiki/Version_lifecycle#Versions_and_their_end-of-life">supported until December 2027</a>).<ul>
@@ -8303,7 +8431,7 @@ runuser<span class="w"> </span>-u<span class="w"> </span>www-data<span class="w"
 chown<span class="w"> </span>-R<span class="w"> </span>www-data:www-data<span class="w"> </span>/var/www/wiki.openfoodfacts.org
 chmod<span class="w"> </span>-R<span class="w"> </span><span class="m">755</span><span class="w"> </span>/var/www/wiki.openfoodfacts.org/cache
 </code></pre></div>
-<h3 id="updating-some-extensions">Updating some extensions<a class="headerlink" href="#updating-some-extensions" title="Permanent link">#</a></h3>
+<h4 id="updating-some-extensions">Updating some extensions<a class="headerlink" href="#updating-some-extensions" title="Permanent link">#</a></h4>
 <div class="highlight"><pre><span></span><code><span class="c1"># Update some extensions</span>
 wget<span class="w"> </span>https://extdist.wmflabs.org/dist/extensions/MobileFrontend-REL1_43-148ff5d.tar.gz
 rm<span class="w"> </span>-rf<span class="w"> </span>./extensions/MobileFrontend
@@ -8315,10 +8443,10 @@ rm<span class="w"> </span>-rf<span class="w"> </span>./extensions/UniversalLangu
 tar<span class="w"> </span>-xzf<span class="w"> </span>UniversalLanguageSelector-REL1_43-88a9491.tar.gz<span class="w"> </span>-C<span class="w"> </span>extensions/
 rm<span class="w"> </span>./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 </code></pre></div>
-<h3 id="visual-editor-issue">Visual Editor issue<a class="headerlink" href="#visual-editor-issue" title="Permanent link">#</a></h3>
+<h4 id="visual-editor-issue">Visual Editor issue<a class="headerlink" href="#visual-editor-issue" title="Permanent link">#</a></h4>
 <p>If the interface only shows the wikitext editor instead of the Visual Editor, even after enabling the VisualEditor extension, it can be because you're browsing the wiki in "mobile mode". To fix this, switch to the desktop mode by clicking on the "Desktop site" link at the bottom of the page. VisualEditor is not supported in mobile mode.</p>
-<h3 id="code-change-for-wiki-look-and-feel">Code change for wiki look and feel<a class="headerlink" href="#code-change-for-wiki-look-and-feel" title="Permanent link">#</a></h3>
-<h4 id="vector-2022-skin-usage">Vector-2022 skin usage<a class="headerlink" href="#vector-2022-skin-usage" title="Permanent link">#</a></h4>
+<h4 id="code-change-for-wiki-look-and-feel">Code change for wiki look and feel<a class="headerlink" href="#code-change-for-wiki-look-and-feel" title="Permanent link">#</a></h4>
+<h5 id="vector-2022-skin-usage">Vector-2022 skin usage<a class="headerlink" href="#vector-2022-skin-usage" title="Permanent link">#</a></h5>
 <div class="highlight"><pre><span></span><code><span class="x">// Vector-2022 should be used instead of Vector. In LocalSettings.php:</span>
 <span class="x">$wgDefaultSkin = "vector-2022";</span>
 
@@ -8328,7 +8456,7 @@ rm<span class="w"> </span>./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 <span class="x">$wgVectorNightMode['logged_in'] = true;</span>
 <span class="x">$wgDefaultUserOptions['vector-theme'] = 'os';</span>
 </code></pre></div>
-<h4 id="logo-configuration">Logo configuration<a class="headerlink" href="#logo-configuration" title="Permanent link">#</a></h4>
+<h5 id="logo-configuration">Logo configuration<a class="headerlink" href="#logo-configuration" title="Permanent link">#</a></h5>
 <p>With the Vector-2022 skin, the logo configuration has changed. Instead of using the old <code>$wgLogo</code> variable, we now use the <code>$wgLogos</code> array to define multiple logo versions for different uses.</p>
 <p>Vertical logo (icon) is not suited anymore, we have changed to an horizontal logo for better appearance in the header: https://wiki.openfoodfacts.org/File:CMJN_HORIZONTAL_WHITE_BG_OFF.svg</p>
 <div class="highlight"><pre><span></span><code><span class="x">// In LocalSettings.php</span>
@@ -8369,7 +8497,7 @@ rm<span class="w"> </span>./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 <span class="w">    </span><span class="k">padding-bottom</span><span class="p">:</span><span class="mi">0</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="font-awesome-extension-usage">Font awesome extension usage<a class="headerlink" href="#font-awesome-extension-usage" title="Permanent link">#</a></h3>
+<h4 id="font-awesome-extension-usage">Font awesome extension usage<a class="headerlink" href="#font-awesome-extension-usage" title="Permanent link">#</a></h4>
 <div class="highlight"><pre><span></span><code><span class="x">// In LocalSettings.php</span>
 <span class="x">// Enable FontAwesome extension</span>
 <span class="x">wfLoadExtension( 'FontAwesome' );</span>
@@ -8379,7 +8507,7 @@ rm<span class="w"> </span>./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 <li>https://wiki.openfoodfacts.org/Special:Version</li>
 <li>https://wiki.openfoodfacts.org/Wiki_Icons</li>
 </ul>
-<h3 id="code-changes-for-custom-extensions">Code changes for custom extensions<a class="headerlink" href="#code-changes-for-custom-extensions" title="Permanent link">#</a></h3>
+<h4 id="code-changes-for-custom-extensions">Code changes for custom extensions<a class="headerlink" href="#code-changes-for-custom-extensions" title="Permanent link">#</a></h4>
 <div class="highlight"><pre><span></span><code>nano<span class="w"> </span>/var/www/wiki.openfoodfacts.org/extensions/AuthProductOpener/AuthProductOpener.body.php
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="x">/**</span>
@@ -8440,7 +8568,7 @@ rm<span class="w"> </span>./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 <span class="x">//wfLoadExtension( 'MobileFrontend');</span>
 <span class="x">//wfLoadExtension( 'UniversalLanguageSelector' );</span>
 </code></pre></div>
-<h3 id="enabling-rest-api-routing">Enabling REST API routing<a class="headerlink" href="#enabling-rest-api-routing" title="Permanent link">#</a></h3>
+<h4 id="enabling-rest-api-routing">Enabling REST API routing<a class="headerlink" href="#enabling-rest-api-routing" title="Permanent link">#</a></h4>
 <p>The REST API is required for search-as-you-type functionality. The API needs proper URL rewriting to work correctly.</p>
 <p>The <code>.htaccess</code> file should have REST API rewrite rules. Verify it exists and contains this line at the beginning of the file (right after <code>RewriteEngine On</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="nb">RewriteRule</span><span class="w"> </span>^/?rest\.php(/.*)?$<span class="w"> </span>%{DOCUMENT_ROOT}/rest.php<span class="w"> </span>[L]
@@ -8468,14 +8596,15 @@ rm<span class="w"> </span>./UniversalLanguageSelector-REL1_43-88a9491.tar.gz
 curl<span class="w"> </span><span class="s2">"https://wiki.openfoodfacts.org/rest.php/v1/search/title?q=Recent&amp;limit=10"</span>
 </code></pre></div><p></p>
 <p>Once working, search-as-you-type should function in the browser.</p>
-<h3 id="dark-mode">Dark mode<a class="headerlink" href="#dark-mode" title="Permanent link">#</a></h3>
+<h4 id="dark-mode">Dark mode<a class="headerlink" href="#dark-mode" title="Permanent link">#</a></h4>
 <p>There are several things to be addressed for better dark mode support.</p>
 <p>The wiki's logo should have a specific version for dark mode (light version for dark background).</p>
-<h3 id="openid-connect-auth">OpenID Connect Auth<a class="headerlink" href="#openid-connect-auth" title="Permanent link">#</a></h3>
+<h4 id="openid-connect-auth">OpenID Connect Auth<a class="headerlink" href="#openid-connect-auth" title="Permanent link">#</a></h4>
 <p>Download and extract additional extensions:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Download and extract OpenIDConnect extension</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>https://extdist.wmflabs.org/dist/extensions/OpenIDConnect-REL1_43-9b74c08.tar.gz<span class="w"> </span>-o<span class="w"> </span>/tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>-xzf<span class="w"> </span>/tmp/OpenIDCon
-nect-REL1_43-9b74c08.tar.gz<span class="w"> </span>-C<span class="w"> </span>/var/www/wiki.openfoodfacts.org/extensions/<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>/tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz
+<div class="highlight"><pre><span></span><code><span class="c1"># NOTE: historical tarball workflow, kept for reference. Current installs use</span>
+<span class="c1"># composer.local.json for these two extensions.</span>
+<span class="c1"># Download and extract OpenIDConnect extension</span>
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://extdist.wmflabs.org/dist/extensions/OpenIDConnect-REL1_43-9b74c08.tar.gz<span class="w"> </span>-o<span class="w"> </span>/tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>-xzf<span class="w"> </span>/tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz<span class="w"> </span>-C<span class="w"> </span>/var/www/wiki.openfoodfacts.org/extensions/<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>/tmp/OpenIDConnect-REL1_43-9b74c08.tar.gz
 <span class="c1"># Download and extract PluggableAuth extension</span>
 curl<span class="w"> </span>-fsSL<span class="w"> </span>https://extdist.wmflabs.org/dist/extensions/PluggableAuth-REL1_43-64604a4.tar.gz<span class="w"> </span>-o<span class="w"> </span>/tmp/PluggableAuth-REL1_43-64604a4.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>tar<span class="w"> </span>-xzf<span class="w"> </span>/tmp/PluggableAuth-REL1_43-64604a4.tar.gz<span class="w"> </span>-C<span class="w"> </span>/var/www/wiki.openfoodfacts.org/extensions/<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>rm<span class="w"> </span>/tmp/PluggableAuth-REL1_43-64604a4.tar.gz
 </code></pre></div>
@@ -8490,12 +8619,14 @@ curl<span class="w"> </span>-fsSL<span class="w"> </span>https://extdist.wmflabs
 <span class="x">$wgPluggableAuth_EnableAutoLogin = false;</span>
 <span class="x">$wgPluggableAuth_EnableLocalLogin = false; # Disable local login form as users don't have a password</span>
 
+<span class="x"># NOTE: historical example. The secret below is redacted; the live value lives in</span>
+<span class="x"># git-crypt-encrypted LocalSettings.*.secrets.php and must never be committed in plaintext.</span>
 <span class="x">$wgPluggableAuth_Config['OpenFoodFacts Login'] = [</span>
 <span class="x">    'plugin' =&gt; 'OpenIDConnect',</span>
 <span class="x">    'data' =&gt; [</span>
 <span class="x">        'providerURL' =&gt; 'https://auth.openfoodfacts.net/realms/openfoodfacts',</span>
 <span class="x">        'clientID' =&gt; 'off-wiki-net', # Replace with your actual client ID from Keycloak</span>
-<span class="x">        'clientsecret' =&gt; 'zQX3q9XkBUwXs2EmrYs7kCNcKxtZEU9f', # Replace with your actual client secret from Keycloak</span>
+<span class="x">        'clientsecret' =&gt; 'REDACTED', # Replace with your actual client secret from Keycloak</span>
 <span class="x">        'redirectURI' =&gt; "$wgServer/index.php?title=Special:PluggableAuthLogin&amp;action=openidconnect", # Redirect URI must match exactly</span>
 <span class="x">        'codeChallengeMethod' =&gt; 'S256', // Enable PKCE</span>
 <span class="x">    ]</span>
