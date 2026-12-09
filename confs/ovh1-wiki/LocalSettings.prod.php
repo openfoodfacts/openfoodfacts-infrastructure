@@ -1,0 +1,27 @@
+<?php
+# Protect against web entry
+if ( !defined( 'MEDIAWIKI' ) ) {
+	exit;
+}
+
+$wgServer = "https://wiki.openfoodfacts.org";
+
+# Trust reverse proxy / load balancer headers
+$wgUseCdn = true;
+# this is ovh proxy
+$wgCdnServersNoPurge = [
+    '10.1.0.101',
+];
+
+require_once(__DIR__ . '/LocalSettings.php');
+
+$wgPluggableAuth_Config['OpenFoodFacts Login'] = [
+    'plugin' => 'OpenIDConnect',
+    'data' => [
+        'providerURL' => 'https://auth.openfoodfacts.org/realms/openfoodfacts',
+        'clientID' => 'OFF-Wiki',
+        'clientsecret' => $keycloakClientSecret,
+        'redirectURI' => "$wgServer/index.php?title=Special:PluggableAuthLogin&action=openidconnect",
+        'codeChallengeMethod' => 'S256',
+    ]
+];
