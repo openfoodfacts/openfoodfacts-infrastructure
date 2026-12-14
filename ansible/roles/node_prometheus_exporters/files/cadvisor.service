@@ -1,0 +1,12 @@
+[Unit]
+Description=Cadvisor containers Prometheus Exporter
+Documentation=https://github.com/google/cadvisor
+After=network.target
+
+[Service]
+Restart=on-failure
+User=prometheus
+ExecStart=/usr/local/bin/prometheus-cadvisor-exporter --listen_ip=127.0.0.1
+
+[Install]
+WantedBy=multi-user.target

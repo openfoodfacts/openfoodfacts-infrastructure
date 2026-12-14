@@ -1,0 +1,21 @@
+# Installing prometheus exporters for proxmox nodes
+---
+- name: Install prometheus various exporters from distribution
+  ansible.builtin.apt:
+    pkg: "{{ node_prometheus_exporters__apt_exporters }}"
+    state: present
+
+- name: Install cadvisor
+  ansible.builtin.include_tasks: cadvisor.yml
+  when: node_prometheus_exporters__apt_exporters
+
+- name: Add exporter exporter configuration
+  ansible.builtin.copy:
+    content: |
+      ARGS="-config.file /etc/prometheus/exporter_exporter.yml"
+    dest: /etc/default/prometheus-exporter-exporter
+
+- name: Add exporter exporter configurations
+  ansible.builtin.copy:
+    content: >-
+      {{ {"modules": node_prometheus_exporters__modules } | to_nice_yaml }}
