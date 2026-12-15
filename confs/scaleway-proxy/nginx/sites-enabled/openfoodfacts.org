@@ -7,6 +7,8 @@
 # - known crawlers (based on their User-Agent)
 # - logged-in users (based on the presence of an authentication cookie)
 # - whitelisted IPs
+# Whitelisted IPs and User-Agents, and CORS preflight requests (OPTIONS),
+# are exempted from all rate limits (see $rl_exempt).
 
 # Exclude specific IP addresses from rate-limit (for both "/" and facets rate-limiters)
 geo $whitelist_by_ip {
@@ -36,6 +38,20 @@ map "$http_user_agent $http_x_user_agent" $whitelist_by_ua {
     ~*intake24 1;
 }
 
+# List of User-Agent we forbid access to
+map $http_user_agent $deny_user_agents {
+    default 0;
+    ~*Seekport|Ahrefs|DataForSeo|Seznam|ZoomBot|Mojeek|QRbot|Bytespider|SEOkicks|Searchmetrics|MJ12|SurveyBot|SEOdiver|wotbox|Cliqz|Paracrawl|Scrapy|VelenPublicWebCrawler|Semrush|MegaIndex\.ru|YandexMarket|Amazon|GPTBot|ChatGPT-User|PerplexityBot|ClaudeBot|Claude-Web|cohere-ai|anthropic-ai|ImagesiftBot|Diffbot|Timpibot|meta-webindexer|meta-externalagent|Applebot|Amzn-SearchBot|ExaSearchBot|Lightpanda|ClearSkinDirectory 1;
+    ~*MyOFFScraper 1;
+    ~*python-requests 1;
+    # Distributed botnet (2026-10-26): fixed set of outdated Chrome/Edge User-Agents,
+    # ~1 request per IP from residential/cloud proxies, see docs/reports/2026-10-26-botnet-scraping-obf-opf-opff.md
+    "~^Mozilla/5\.0 \((Windows NT 10\.0; Win64; x64|Macintosh; Intel Mac OS X 10_15_7)\) AppleWebKit/537\.36 \(KHTML, like Gecko\) Chrome/14[2-5]\.0\.0\.0 Safari/537\.36( Edg/14[2-5]\.0\.0\.0)?$" 1;
+    # 2026-11-05: the same botnet switched to Chrome/Edge 118-120 and Firefox 120-121
+    "~^Mozilla/5\.0 \((Windows NT 10\.0; Win64; x64|Macintosh; Intel Mac OS X 10_15_7)\) AppleWebKit/537\.36 \(KHTML, like Gecko\) Chrome/(11[89]|120)\.0\.0\.0 Safari/537\.36( Edg/(11[89]|120)\.0\.0\.0)?$" 1;
+    "~^Mozilla/5\.0 \((Windows NT 10\.0; Win64; x64|Macintosh; Intel Mac OS X 10\.15); rv:12[01]\.0\) Gecko/20100101 Firefox/12[01]\.0$" 1;
+}
+
 # Allow logged-in users to access facets without being globally
 # rate-limited.
 # add a new $auth variable if the "session" cookie is present
@@ -45,26 +61,50 @@ map $cookie_session $auth {
     '' 0;  # Cookie is not present (empty value), set `$auth=0`
 }
 
-map $whitelist_by_ip $rl_per_ip_key {
-   0     $binary_remote_addr;
-   # In limit_req_zone, requests with an empty key are not accounted. See:
-   # https://nginx.org/en/docs/http/ngx_http_limit_req_module.html#limit_req_zone
-   # So if the IP address is in the whitelist, it disables the rate-limiter for
-   # this IP.
-   1     "";
+# Whitelist by a secret token in the X-OFF-Rate-Limit-Token header.
+# The tokens are only on the server, in /etc/nginx/conf.d/rate_limit_tokens.map
+# (see conf.d/rate_limit_tokens.map.example). The wildcard lets nginx start
+# when the file does not exist.
+map $http_x_off_rate_limit_token $whitelist_by_token {
+    default 0;
+    include conf.d/rate_limit_tokens*.map;
 }
 
-# Add a whitelist of allowed clients that have a specific IP address or User-Agent
-map "$whitelist_by_ip$whitelist_by_ua" $whitelist_by_ip_and_ua {
-   11    1;
-   01    1;
-   10    1;
-   default    0;
+# Add a whitelist of allowed clients that have a specific IP address, User-Agent or token
+map "$whitelist_by_ip$whitelist_by_ua$whitelist_by_token" $whitelist_by_ip_and_ua {
+   000    0;
+   default    1;
 }
 
 map $request_method $request_method_get {
     default 0;
     GET 1;
+}
+
+map $request_method $request_method_options {
+    default 0;
+    OPTIONS 1;
+}
+
+# Requests that are exempted from all rate limits:
+# - clients whitelisted by IP address or User-Agent
+# - CORS preflight requests (OPTIONS): browsers send them before cross-origin
+#   requests with custom headers (e.g. X-User-Agent), but without the header values,
+#   so they cannot match the User-Agent whitelist. They are cheap (answered by
+#   the Product Opener nginx without hitting the Apache/mod_perl backend),
+#   and if they are rejected, browsers report the actual request as a CORS error.
+map "$whitelist_by_ip_and_ua$request_method_options" $rl_exempt {
+   00    0;
+   default    1;
+}
+
+map $rl_exempt $rl_per_ip_key {
+   0     $binary_remote_addr;
+   # In limit_req_zone, requests with an empty key are not accounted. See:
+   # https://nginx.org/en/docs/http/ngx_http_limit_req_module.html#limit_req_zone
+   # So if the IP address or User-Agent is in the whitelist,
+   # it disables the rate-limiter for this request.
+   1     "";
 }
 
 # Add a key for a global rate-limiter (all IP addresses) for requests:
@@ -85,15 +125,15 @@ map "$whitelist_by_ip_and_ua$request_method_get" $rl_api_global_key {
    default    "";
 }
 
-map "$whitelist_by_ip_and_ua$auth" $rl_search_key {
+map "$rl_exempt$auth" $rl_search_key {
    00   "search";
    default    "";
 }
 
-map "$whitelist_by_ip_and_ua$auth" $block_facet_query {
-   # $whitelist_by_ip_and_ua$auth values:
+map "$rl_exempt$auth" $block_facet_query {
+   # $rl_exempt$auth values:
    # - "00" = not whitelisted + not logged in -> block facet query
-   # - "1X" = whitelisted -> don't block
+   # - "1X" = whitelisted or CORS preflight -> don't block
    # - "01" = not whitelisted + logged in -> don't block
    00   1;
    default    0;
@@ -254,11 +294,23 @@ server {
         #proxy_buffering off;
         include snippets/backend-proxy.conf;
     }
+    # Error pages (502, 503 including rate limiting with limit_req_status 503)
+    # and rate limiting (429) responses get CORS headers,
+    # otherwise browsers report them as CORS errors
     location ~* 502\.(html|jpg)  {
+       include snippets/error-cors-headers.conf;
        root /opt/openfoodfacts-infrastructure/html/;
     }
     location = /503.html  {
+       include snippets/error-cors-headers.conf;
        root /opt/openfoodfacts-infrastructure/html/;
+    }
+    location @rate_limited {
+       include snippets/error-cors-headers.conf;
+       add_header Retry-After 60 always;
+       types { }  # force all pages to default_type
+       default_type application/json;
+       return 429 '{"status":"failure","error":"rate_limited","message":"Too many requests, see https://openfoodfacts.github.io/openfoodfacts-server/api/#rate-limits"}\n';
     }
     location ~* stop-crawling.txt  {
        root /opt/openfoodfacts-infrastructure/html/;

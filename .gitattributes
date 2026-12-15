@@ -19,3 +19,6 @@ Secrets.yml filter=git-crypt diff=git-crypt
 secret.yml filter=git-crypt diff=git-crypt
 *-secret.yml filter=git-crypt diff=git-crypt
 *_secrets.yml filter=git-crypt diff=git-crypt
+
+# Encrypt PHP files containing sensitive information
+*.secrets.php filter=git-crypt diff=git-crypt
