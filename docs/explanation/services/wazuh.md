@@ -208,7 +208,7 @@ reports as suspicious files. Container agents therefore get:
 ```xml
 <agent_config>
   <rootcheck>
-    <ignore type="sregex">^/dev/.lxc/|^/dev/.lxc$</ignore>
+    <ignore type="sregex">^/dev/.lxc</ignore>
   </rootcheck>
 </agent_config>
 ```
@@ -218,9 +218,11 @@ matcher is unchanged since the OSSec era:
 
 * There are no escapes: `^/dev/\.lxc/` never matches, the backslash is taken
   literally. A `.` is already literal, so just write it.
-* `|` separates alternatives and matching is case-insensitive on Linux. The
-  first branch covers everything *under* the directory, the second (`$`)
-  the directory entry itself.
+* `|` separates alternatives, but a prefix is simpler: LXC creates both the
+  `/dev/.lxc` directory and `/dev/.lxc-boot-id` beside it, and
+  `^/dev/.lxc` covers all of them. A rule with a trailing slash
+  (`^/dev/.lxc/`) misses `.lxc-boot-id` and produces a rootkit alert for a
+  normal LXC runtime file. Matching is case-insensitive on Linux.
 
 ### `etckeeper`: etckeeper-managed hosts (proposed)
 

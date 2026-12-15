@@ -15,10 +15,12 @@ wazuh_agent_groups_shared_dir: /etc/wazuh-manager/shared
 # already literal, "|" separates alternatives). Extend the template when a
 # group needs more than rootcheck ignores.
 wazuh_agent_groups_config:
-  # LXC exposes runtime mounts under /dev/.lxc, which check_dev reports.
+  # LXC exposes runtime files under /dev: the /dev/.lxc directory with
+  # its mounts, and /dev/.lxc-boot-id beside it. The prefix rule covers
+  # all of them (a slash-suffixed rule would miss .lxc-boot-id).
   lxc:
     rootcheck_ignores:
-      - ^/dev/.lxc/|^/dev/.lxc$
+      - ^/dev/.lxc
   # etckeeper-managed hosts (our ct_postinstall installs it everywhere,
   # PVE hosts run it too) get /etc/.git flagged by check_sys.
   # Trade-off: blinds rootcheck to the etckeeper repo; /etc changes stay
