@@ -5,11 +5,11 @@ enabled = true
 filter = nginx-bad-codes
 # for heavy website, we only log errors access to limit the work of fail2ban
 logpath = /var/log/nginx/*access*.log 
-# remove referer for explorer (we have a 401 pb)
-ignoreregex = "https://beta\.openfoodfacts\.net/
+# remove referer for explorer (we have have 401 pb)
+ignoreregex = https://(beta\.)?openfoodfacts\.net/
 port = 80,443
 findtime=1h
-maxretry=12
+maxretry=20
 bantime=1d
 ignoreip= 10.1.0.0/16 ; internal
     146.59.148.140 ; ovh1
