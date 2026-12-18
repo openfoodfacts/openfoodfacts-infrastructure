@@ -1,0 +1,6 @@
+---
+- name: "node_prometheus_exporters: reload cadvisor service"
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: cadvisor
+    state: restarted
