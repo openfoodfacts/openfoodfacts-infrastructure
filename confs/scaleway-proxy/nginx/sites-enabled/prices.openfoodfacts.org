@@ -1,4 +1,4 @@
-# create zone "prices" for rate limiting
+# create zone "prices" for rate limiting, see docs/reports/2026-12-15-open-prices-scraping.md
 limit_req_zone $binary_remote_addr zone=prices:10m rate=120r/m;
 
 server {
