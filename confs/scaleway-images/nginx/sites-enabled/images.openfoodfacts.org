@@ -45,7 +45,10 @@ map $rate_limit_whitelist $small_rate_key {
   default $small_rate_key_pre;
   1 ''; # deactivate
 }
-
+map $rate_limit_whitelist $loggable {
+    default 1;
+    1       0;    # whitelisted → don't log
+}
 
 # rate limit, differentiate between small an full req
 # small (loading search page: 100 product images + burst for assets) * 60
@@ -70,7 +73,7 @@ proxy_cache_path
 server {
         server_name images.openfoodfacts.org;
 
-        access_log /var/log/nginx/images-access.log combined_upstream buffer=256K flush=1s;
+        access_log /var/log/nginx/images-access.log combined_upstream buffer=256K flush=5s if=$loggable;
         error_log /var/log/nginx/images-error.log;
 
 	resolver 9.9.9.9 8.8.8.8 valid=300s;
@@ -87,6 +90,13 @@ server {
 	     return 429 'Amazon CloudFront is hitting our servers too hard, please contact us and see https://openfoodfacts.github.io/openfoodfacts-server/api/how-to-download-images/';
 	}
 
+	gzip on;
+	gzip_vary on;
+	gzip_proxied any;
+	gzip_comp_level 4;     # not 6, this is a high-volume host
+	gzip_min_length 1024;
+	gzip_types text/plain text/css application/json application/javascript
+			image/svg+xml application/xml;
 
 	location / {
 		# rate limit based on size
@@ -95,16 +105,7 @@ server {
 		# but requests tends to come simultaneously
 		# The simple way to avoid caring about this is to have burst=rate
 		limit_req zone=big_size burst=100 nodelay;
-		limit_req zone=small_size burst=6000 nodelay;
-
-		# 2024/10/03 - temporary redirects as we changed the path of images
-		# for barcodes that are 8 digits or less
-		rewrite ^/images/products/(....)/([^/]*)$ /images/products/000/000/000/$1/$2 break;
-		rewrite ^/images/products/(.)(....)/([^/]*)$ /images/products/000/000/00$1/$2/$3 break;
-		rewrite ^/images/products/(..)(....)/([^/]*)$ /images/products/000/000/0$1/$2/$3 break;
-		rewrite ^/images/products/(...)(....)/([^/]*)$ /images/products/000/000/$1/$2/$3 break;
-		rewrite ^/images/products/(.)(...)(....)/([^/]*)$ /images/products/000/00$1/$2/$3/$4 break;
-		rewrite ^/images/products/(..)(...)(....)/([^/]*)$ /images/products/000/0$1/$2/$3/$4 break;
+		limit_req zone=small_size burst=600 nodelay;
 
 		# optimize try file by caching the trials
 		open_file_cache max=1000000 inactive=60s;
