@@ -106,10 +106,18 @@ server {
 		rewrite ^/images/products/(.)(...)(....)/([^/]*)$ /images/products/000/00$1/$2/$3/$4 break;
 		rewrite ^/images/products/(..)(...)(....)/([^/]*)$ /images/products/000/0$1/$2/$3/$4 break;
 
+		# optimize try file by caching the trials
+		open_file_cache max=1000000 inactive=60s;
+		open_file_cache_valid 120s;
+		open_file_cache_min_uses 2;
+		open_file_cache_errors on;
+
 		# get the file localy or if not present on product opener
 		try_files		$uri @proxy2;
+		# to be tested, with zfs sendfile off might be better, when aio is on
+		# to benefit from ARC prefetching
 		sendfile		on;
-		sendfile_max_chunk	1m;
+		sendfile_max_chunk	8m;  # a bit high because we have large files
 		# offload file reads to a thread pool (see thread_pool in nginx.conf)
 		# so that a slow HDD read does not block the whole worker
 		aio			threads;
@@ -129,15 +137,24 @@ server {
 		proxy_set_header	Connection	"";
 
 		proxy_cache		off-images;
-		proxy_cache_valid	200  1d;
+		proxy_cache_lock on; # coalesce N misses for same object into 1 upstream fetch
+		proxy_cache_lock_timeout 30s;
+		proxy_cache_lock_age 15s;
+		proxy_cache_valid	200 404 1d;  # also cache 404 to avoid refetch
+		proxy_cache_use_stale updating error timeout http_500 http_502 http_503 http_504;
+		proxy_cache_background_update on; # serve stale while refreshing
+		proxy_cache_revalidate on;
+		proxy_cache_min_uses 1;
 		proxy_cache_key		$request_uri;
 		add_header		X-Cache-Status	$upstream_cache_status;
 		add_header		X-From		$upstream_addr;
 
+		proxy_ignore_headers Cache-Control Expires Set-Cookie Vary;
 		proxy_set_header	Host		images.openfoodfacts.org;
-
-		# évite un double accès disque pour le cache
-		proxy_temp_path		off;
+		proxy_cache_bypass $http_pragma; # honor client cache bypass escape hatch
+		# this avoid a double copy of the file in /tmp and cache
+		# use same path as proxy_cache_path
+		proxy_temp_path		/dev/shm/off-images;
 	}
 
 
