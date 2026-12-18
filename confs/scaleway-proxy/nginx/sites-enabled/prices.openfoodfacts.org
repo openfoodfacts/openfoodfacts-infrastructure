@@ -1,3 +1,6 @@
+# create zone "prices" for rate limiting, see docs/reports/2026-12-15-open-prices-scraping.md
+limit_req_zone $binary_remote_addr zone=prices:10m rate=120r/m;
+
 server {
     listen 443 ssl;
     listen [::]:443 ssl;
@@ -16,6 +19,14 @@ server {
         proxy_set_header X-Forwarded-Proto https;
         proxy_read_timeout 90;
         client_max_body_size 50M;
+
+        # Rate limiting
+        limit_req zone=prices burst=120 nodelay; # burst=120 means you can do 120+120 requests
+                                                 # before experimenting a 444 error
+        limit_req_status 444; # allows a specific http status code to clearly
+                              # identify rate limiting
+        limit_req_dry_run on; # Dry run: requests are not limited, the excess
+                              # is only logged in prices.errors.log
     }
 
     ssl_certificate /etc/letsencrypt/live/prices.openfoodfacts.org/fullchain.pem; # managed by Certbot
