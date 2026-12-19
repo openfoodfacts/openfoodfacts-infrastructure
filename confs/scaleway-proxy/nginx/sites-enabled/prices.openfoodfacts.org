@@ -22,11 +22,9 @@ server {
 
         # Rate limiting
         limit_req zone=prices burst=120 nodelay; # burst=120 means you can do 120+120 requests
-                                                 # before experimenting a 444 error
-        limit_req_status 444; # allows a specific http status code to clearly
+                                                 # before experimenting a 429 error
+        limit_req_status 429; # allows a specific http status code to clearly
                               # identify rate limiting
-        limit_req_dry_run on; # Dry run: requests are not limited, the excess
-                              # is only logged in prices.errors.log
     }
 
     ssl_certificate /etc/letsencrypt/live/prices.openfoodfacts.org/fullchain.pem; # managed by Certbot
