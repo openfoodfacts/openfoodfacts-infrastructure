@@ -109,19 +109,40 @@ awk '$9 == 429' /var/log/nginx/prices.log | awk '{print $1}' | sort | uniq -c | 
 docker logs --since 10m open_prices-nginx-1 2>&1 | grep -v '\[error\]' | awk '{print $9}' | sort | uniq -c | sort -rn | head
 ```
 
+In the first ~12 hours, 447,963 requests were rejected, 96% of them from the
+scraper. It ignores the 429s and kept going at up to ~12 requests per second,
+so the limit alone doesn't make it stop: its allowed share (2 requests per
+second) still reaches the backend.
+
+On 2026-12-20, the limit was split into two zones, so that a page with many
+proof images doesn't count against the API:
+
+* `prices` for `/api/`: 120 r/m, burst 120 (unchanged)
+* `prices-web` for the rest (frontend, proof images, data dumps): 240 r/m,
+  burst 120, like obf / opf / opff
+
 ## Action Items
 
-* Ban the IPs that keep hitting the limit with fail2ban: a dedicated jail
-  using the built-in `nginx-limit-req` filter on `prices.errors.log`
-  (`ngx_limit_req_zones="prices"`), so it only counts the requests rejected
-  by the proxy, not the backend 429s or the API's 401 / 403. Set `maxretry`
-  from the worst hour per IP, well above the integrations. The existing
-  `nginx-bad-codes` jail doesn't watch `prices.log`, and its threshold
-  (20 per hour) is far too low for an API
-* Then remove the backend throttling, so the limit is only on the proxy.
-  Without it, the scraper gets 2 requests per second if it handles the 429s:
-  check in Sentry that `/api/v1/products` stays fast, otherwise lower the
-  rate to 60 r/m
+* Remove the backend throttling, so the limit is only on the proxy:
+  https://github.com/openfoodfacts/open-prices/pull/1765. Then check in
+  Sentry that `/api/v1/products` stays fast
+* Then ban the IPs that keep ignoring the 429s with fail2ban, with the same
+  rule for everyone (no manual bans): a dedicated jail with the existing
+  filter on the prices log. The existing `nginx-bad-codes` jail doesn't
+  watch `prices.log`, and its threshold (20 per hour) is far too low for an
+  API. A ban applies to all the sites behind the proxy.
+
+  ```ini
+  [nginx-prices-429]
+  enabled = true
+  filter = nginx-bad-codes[bad_codes=429]
+  logpath = /var/log/nginx/prices.log
+  port = 80,443
+  findtime = 10m
+  maxretry = 300
+  bantime = 1d
+  ```
+
 * Add the `$deny_user_agents` check to `prices.openfoodfacts.org`
 * Other Open Prices items (monitoring, backups, docs):
   https://github.com/openfoodfacts/openfoodfacts-infrastructure/issues/762
