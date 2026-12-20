@@ -1,5 +1,7 @@
-# create zone "prices" for rate limiting, see docs/reports/2026-12-15-open-prices-scraping.md
+# create zones for rate limiting, see docs/reports/2026-12-15-open-prices-scraping.md
+# "prices" for the API, "prices-web" for the rest (frontend, proof images, data dumps)
 limit_req_zone $binary_remote_addr zone=prices:10m rate=120r/m;
+limit_req_zone $binary_remote_addr zone=prices-web:10m rate=240r/m;
 
 server {
     listen 443 ssl;
@@ -11,7 +13,7 @@ server {
     access_log  /var/log/nginx/prices.log  main buffer=256K flush=1s;
     error_log   /var/log/nginx/prices.errors.log;
 
-    location / {
+    location /api/ {
         proxy_pass http://10.13.1.201:8190$request_uri;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -23,6 +25,22 @@ server {
         # Rate limiting
         limit_req zone=prices burst=120 nodelay; # burst=120 means you can do 120+120 requests
                                                  # before experimenting a 429 error
+        limit_req_status 429; # allows a specific http status code to clearly
+                              # identify rate limiting
+    }
+
+    location / {
+        proxy_pass http://10.13.1.201:8190$request_uri;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 90;
+        client_max_body_size 50M;
+
+        # Rate limiting
+        limit_req zone=prices-web burst=120 nodelay; # burst=120 means you can do 240+120 requests
+                                                     # before experimenting a 429 error
         limit_req_status 429; # allows a specific http status code to clearly
                               # identify rate limiting
     }
