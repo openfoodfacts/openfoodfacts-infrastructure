@@ -30,7 +30,9 @@ Open Prices runs on `scaleway-docker-prod-2` (docker compose, in
 so requests per client are:
 
 ```bash
-docker logs --since 2h open_prices-nginx-1 2>&1 | grep -v '\[error\]' | awk -F'"' '{print $8 " | " $6}' | sort | uniq -c | sort -rn | head -20
+# the last X-Forwarded-For entry is the one added by scaleway-proxy
+# (a client can send its own X-Forwarded-For, or rotate its User-Agent)
+docker logs --since 2h open_prices-nginx-1 2>&1 | grep -v '\[error\]' | awk -F'"' '{n = split($8, ips, ", "); print ips[n]}' | sort | uniq -c | sort -rn | head -20
 ```
 
 One IP made 25,169 of the requests in 2 hours, ~100 times more than the next
