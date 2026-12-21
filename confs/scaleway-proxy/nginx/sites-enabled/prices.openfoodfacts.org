@@ -23,8 +23,8 @@ server {
         client_max_body_size 50M;
 
         # Rate limiting
-        limit_req zone=prices burst=120 nodelay; # burst=120 means you can do 120+120 requests
-                                                 # before experimenting a 429 error
+        limit_req zone=prices burst=120 nodelay; # burst=120: up to ~120 requests at once,
+                                                 # then the rate (2 per second)
         limit_req_status 429; # allows a specific http status code to clearly
                               # identify rate limiting
         error_page 429 @rate_limited;
@@ -40,8 +40,8 @@ server {
         client_max_body_size 50M;
 
         # Rate limiting
-        limit_req zone=prices-web burst=120 nodelay; # burst=120 means you can do 240+120 requests
-                                                     # before experimenting a 429 error
+        limit_req zone=prices-web burst=120 nodelay; # burst=120: up to ~120 requests at once,
+                                                     # then the rate (4 per second)
         limit_req_status 429; # allows a specific http status code to clearly
                               # identify rate limiting
     }
