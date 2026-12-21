@@ -27,6 +27,7 @@ server {
                                                  # before experimenting a 429 error
         limit_req_status 429; # allows a specific http status code to clearly
                               # identify rate limiting
+        error_page 429 @rate_limited;
     }
 
     location / {
@@ -43,6 +44,16 @@ server {
                                                      # before experimenting a 429 error
         limit_req_status 429; # allows a specific http status code to clearly
                               # identify rate limiting
+    }
+
+    # JSON 429 with Retry-After and CORS headers (like openfoodfacts.org),
+    # so that API clients and cross-origin web apps see the rate limiting
+    location @rate_limited {
+       include snippets/error-cors-headers.conf;
+       add_header Retry-After 60 always;
+       types { }  # force all pages to default_type
+       default_type application/json;
+       return 429 '{"status":"failure","error":"rate_limited","message":"Too many requests, see https://openfoodfacts.github.io/open-prices/guides/API/#rate-limits"}\n';
     }
 
     ssl_certificate /etc/letsencrypt/live/prices.openfoodfacts.org/fullchain.pem; # managed by Certbot
