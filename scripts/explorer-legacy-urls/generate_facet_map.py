@@ -39,10 +39,14 @@ def main():
     files = sorted(Path(sys.argv[1]).glob("*.po"))
 
     english = {}
-    types_by_word = defaultdict(set)
+    words = {}
+    types_by_key = defaultdict(set)
     for path in files:
         for tag_type, number, word in read_words(path):
-            types_by_word[word].add(tag_type)
+            # Browsers send non-ASCII paths percent-encoded, and nginx map keys ignore case.
+            key = quote(word).lower()
+            words.setdefault(key, word)
+            types_by_key[key].add(tag_type)
             if path.stem == "en" and number == "plural":
                 english[tag_type] = word
     if not english:
@@ -50,11 +54,11 @@ def main():
 
     lines = defaultdict(list)
     ambiguous = []
-    for word, tag_types in sorted(types_by_word.items()):
+    for key, word in sorted(words.items(), key=lambda item: item[1]):
+        tag_types = types_by_key[key]
         if len(tag_types) > 1:
             ambiguous.append(f"#   {word}: {', '.join(sorted(tag_types))}")
             continue
-        # Browsers send non-ASCII paths percent-encoded, and map keys ignore case.
         facet = english[tag_types.pop()]
         lines[facet].append(f"{quote(word)} {facet};")
 
