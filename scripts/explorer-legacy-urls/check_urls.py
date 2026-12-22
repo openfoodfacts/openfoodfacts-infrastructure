@@ -42,7 +42,8 @@ def main():
         # Relative targets are on the same server. The nginx config always redirects to https.
         if target.startswith("/"):
             for origin in (f"{base.scheme}://{base.netloc}", f"https://{base.hostname}"):
-                location = location.removeprefix(origin)
+                if location.startswith(f"{origin}/"):
+                    location = location.removeprefix(origin)
         checked += 1
         if (str(response.status), location) != (status, target):
             failed += 1
