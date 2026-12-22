@@ -49,9 +49,10 @@ def request(client, url: str, auth: str | None):
     req = urllib.request.Request(url, headers=headers)
     try:
         response = client.open(req, timeout=20)
-        return response.status, response.headers.get("Location")
+        return response.status, response.headers.get("Location"), response.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
-        return error.code, error.headers.get("Location")
+        body = error.read().decode("utf-8", "replace") if error.fp else ""
+        return error.code, error.headers.get("Location"), body
 
 
 def normalize_location(origin: str, location: str | None) -> str:
@@ -78,17 +79,21 @@ def main():
     for line in Path(args.tsv).read_text(encoding="utf-8").splitlines():
         if not line or line.startswith("#"):
             continue
-        path, expected_status, expected_location = (line.split("\t") + ["", ""])[:3]
-        status, location = request(client, origin + path, auth)
+        path, expected_status, expected_location, expected_backend = (line.split("\t") + ["", "", ""])[:4]
+        status, location, body = request(client, origin + path, auth)
         got_location = normalize_location(origin, location)
+        got_backend = body.strip()
         checked += 1
         ok = str(status) == expected_status and got_location == expected_location
+        # Local stubs mark the backend in the body. Live responses skip this.
+        if ok and expected_backend and got_backend in {"po", "explorer"}:
+            ok = got_backend == expected_backend
         if not ok:
             failed += 1
             print(
                 f"FAIL {path}\n"
-                f"  expected {expected_status} {expected_location}\n"
-                f"  got      {status} {got_location or location or ''}"
+                f"  expected {expected_status} {expected_location} {expected_backend}\n"
+                f"  got      {status} {got_location or location or ''} {got_backend}"
             )
         else:
             print(f"OK   {path} -> {status} {got_location}".rstrip())
