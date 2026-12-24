@@ -1,0 +1,31 @@
+---
+- name: Get cadvisor from release
+  ansible.builtin.get_url:
+    url: https://github.com/google/cadvisor/releases/download/{{ node_prometheus_exporters__cadvisor_version }}/cadvisor-{{ node_prometheus_exporters__cadvisor_version }}-linux-amd64
+    dest: /usr/local/bin
+    checksum: "{{ node_prometheus_exporters__cadvisor_checksum }}"
+    owner: root
+    group: root
+  register: _node_prometheus_exporters__cadvisor_download
+
+- name: Symlink cadvisor binary to a name without version name
+  ansible.builtin.file:
+    path: /usr/local/bin/cadvisor
+    state: link
+    src: "{{ _node_prometheus_exporters__cadvisor_download.dest }}"
+  notify: "node_prometheus_exporters: reload cadvisor service"
+
+- name: Create the systemd service file
+  ansible.builtin.copy:
+    src: cadvisor.service
+    dest: /etc/systemd/system/cadvisor.service
+    owner: root
+    group: root
+  notify: "node_prometheus_exporters: reload cadvisor service"
+
+- name: Enable cadvisor service
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: cadvisor
+    enabled: true
+  notify: "node_prometheus_exporters: reload cadvisor service"
