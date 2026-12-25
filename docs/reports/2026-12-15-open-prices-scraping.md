@@ -30,7 +30,9 @@ Open Prices runs on `scaleway-docker-prod-2` (docker compose, in
 so requests per client are:
 
 ```bash
-docker logs --since 2h open_prices-nginx-1 2>&1 | grep -v '\[error\]' | awk -F'"' '{print $8 " | " $6}' | sort | uniq -c | sort -rn | head -20
+# the last X-Forwarded-For entry is the one added by scaleway-proxy
+# (a client can send its own X-Forwarded-For, or rotate its User-Agent)
+docker logs --since 2h open_prices-nginx-1 2>&1 | grep -v '\[error\]' | awk -F'"' '{n = split($8, ips, ", "); print ips[n]}' | sort | uniq -c | sort -rn | head -20
 ```
 
 One IP made 25,169 of the requests in 2 hours, ~100 times more than the next
@@ -168,10 +170,25 @@ fail2ban-client -t && fail2ban-client reload
 fail2ban-client status nginx-prices-bad-codes
 ```
 
+## JSON 429: 2026-12-21
+
+nginx's default 429 is an HTML page without `Retry-After` nor CORS headers, so
+cross-origin web apps calling the API see a CORS error instead of a 429.
+`location /api/` now uses `error_page 429 @rate_limited`, a block copied from
+`openfoodfacts.org`: a JSON body linking to the API docs, `Retry-After: 60`,
+and the CORS headers of `snippets/error-cors-headers.conf`. The rest of the
+site keeps the default 429.
+
+A burst of 120 lets ~120 requests through at once, then the rate (2 per
+second on the API). To check, from the proxy (fail2ban never bans the
+machine's own addresses):
+
+```bash
+seq 300 | xargs -P 20 -I{} curl -sk -i --resolve prices.openfoodfacts.org:443:127.0.0.1 https://prices.openfoodfacts.org/api/v1/status | grep -iE '^HTTP|^retry-after|^access-control-allow-origin' | sort | uniq -c
+```
+
 ## Action Items
 
-* Return a JSON 429 with `Retry-After` and CORS headers on `/api/`, like
-  `@rate_limited` on openfoodfacts.org
 * Add the `$deny_user_agents` check to `prices.openfoodfacts.org`
 * The `ignoreip` list is copied from `nginx-bad-codes`: it could move to a
   `[DEFAULT]` section in `common/fail2ban/jail.d/`, so every jail inherits it
