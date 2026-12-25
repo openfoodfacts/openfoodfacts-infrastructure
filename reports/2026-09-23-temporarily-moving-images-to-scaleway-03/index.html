@@ -7834,6 +7834,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../2026-12-07-moving-images-to-scaleway-05/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moving images to scaleway-05
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../2026-12-14-ovh3-disk-replace/" class="md-nav__link">
         
   
@@ -8110,7 +8138,7 @@ but we first need to set it up to be in the cluster, and upgrade its proxmox ver
 <p>I created a container for the images reverse-proxy, following <a href="../../explanation/proxmox/#how-to-create-a-new-container-with-ansible">Proxmox / how to create a new container with ansible</a></p>
 <h3 id="mounting-images">mounting images<a class="headerlink" href="#mounting-images" title="Permanent link">#</a></h3>
 <p>We need to mount images in the container,</p>
-<p>I logged inside the CT to <code>mkdir /mnt/off/images</code></p>
+<p>I logged inside the CT to <code>mkdir -p /mnt/off/images</code></p>
 <p>Note that I must have a folder named <code>images</code>
 because the url of images starts with <code>images/products/...</code></p>
 <p>and I did edit <code>/etc/pve/lxc/116.conf</code> on <code>scaleway-03</code> to add the:
