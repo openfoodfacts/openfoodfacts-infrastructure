@@ -1,6 +1,6 @@
 # Open Prices API slow / partly down: scraper on /api/v1/products
 
-**Date**: 2026-12-15 (recurrences on 2026-12-17 and 2026-12-18)
+**Date**: 2026-12-15 (recurrences on 2026-12-17, 2026-12-18 and 2026-12-21)
 
 **Authors**: @raphodn
 
@@ -121,28 +121,59 @@ proof images doesn't count against the API:
 * `prices-web` for the rest (frontend, proof images, data dumps): 240 r/m,
   burst 120, like obf / opf / opff
 
+## Recurrence: 2026-12-21
+
+The backend throttling was removed on 2026-12-20 (release 1.125.0,
+https://github.com/openfoodfacts/open-prices/pull/1765), so the proxy limit
+was the only one left. The scraper still sent its 2 allowed searches per
+second all day, and that was enough to saturate the gunicorn workers: from
+08h to 16h, the API took 2 to 8 seconds on average, and up to ~18 seconds
+for the product prices query of the mobile app.
+
+The scraper was the top backend consumer in every slow hour. The other
+queries were fast in themselves (0.2 ms with `EXPLAIN ANALYZE` for the
+product prices query): the time was spent waiting for a free worker.
+
+On scaleway-proxy, the `main` log format ends with `[$upstream_response_time]`,
+so the backend time can be summed per hour, per endpoint or per IP:
+
+```bash
+# response time per hour (requests rejected by the proxy excluded)
+awk '{rt=$NF; gsub(/[][]/,"",rt); if (rt=="-") next; split($4,t,":"); h=t[2]; n[h]++; s[h]+=rt; if (rt+0>5) slow[h]++} END {for (h in n) printf "%sh n=%d avg=%.2fs over5s=%d\n", h, n[h], s[h]/n[h], slow[h]}' /var/log/nginx/prices.log | sort
+# backend time per IP for a given hour (replace 13 with the hour, use $7 instead of $1 for the URL)
+awk '{rt=$NF; gsub(/[][]/,"",rt); if (rt=="-") next; split($4,t,":"); if (t[2]!="13") next; s[$1]+=rt; n[$1]++} END {for (k in s) printf "%8.0fs %6d %s\n", s[k], n[k], k}' /var/log/nginx/prices.log | sort -rn | head
+```
+
+## fail2ban: 2026-12-21
+
+A dedicated jail bans the clients that keep getting errors, with the same
+rule for everyone: `confs/scaleway-proxy/fail2ban/jail.d/nginx-prices-bad-codes.local`.
+
+* the existing `nginx-bad-codes` filter (401, 403, 429) on `prices.log`,
+  with `backend = auto` so that it reads the log file
+* banned for 1 day after 300 errors in 10 minutes: a client that waits and
+  retries after a 429 stays far below. On the logs, only the scraper was
+  above this threshold
+* the same `ignoreip` list as `nginx-bad-codes`
+* no `ignoreregex` on the referer: it would ignore the 429s too, so a
+  scraper could bypass the jail with a fake referer
+* a ban applies to all the sites behind the proxy
+
+Installed with:
+
+```bash
+fail2ban-regex /var/log/nginx/prices.log /etc/fail2ban/filter.d/nginx-bad-codes.conf | grep -A3 '^Lines'
+ln -s /opt/openfoodfacts-infrastructure/confs/scaleway-proxy/fail2ban/jail.d/nginx-prices-bad-codes.local /etc/fail2ban/jail.d/
+fail2ban-client -t && fail2ban-client reload
+fail2ban-client status nginx-prices-bad-codes
+```
+
 ## Action Items
 
-* Remove the backend throttling, so the limit is only on the proxy:
-  https://github.com/openfoodfacts/open-prices/pull/1765. Then check in
-  Sentry that `/api/v1/products` stays fast
-* Then ban the IPs that keep ignoring the 429s with fail2ban, with the same
-  rule for everyone (no manual bans): a dedicated jail with the existing
-  filter on the prices log. The existing `nginx-bad-codes` jail doesn't
-  watch `prices.log`, and its threshold (20 per hour) is far too low for an
-  API. A ban applies to all the sites behind the proxy.
-
-  ```ini
-  [nginx-prices-429]
-  enabled = true
-  filter = nginx-bad-codes[bad_codes=429]
-  logpath = /var/log/nginx/prices.log
-  port = 80,443
-  findtime = 10m
-  maxretry = 300
-  bantime = 1d
-  ```
-
+* Return a JSON 429 with `Retry-After` and CORS headers on `/api/`, like
+  `@rate_limited` on openfoodfacts.org
 * Add the `$deny_user_agents` check to `prices.openfoodfacts.org`
+* The `ignoreip` list is copied from `nginx-bad-codes`: it could move to a
+  `[DEFAULT]` section in `common/fail2ban/jail.d/`, so every jail inherits it
 * Other Open Prices items (monitoring, backups, docs):
   https://github.com/openfoodfacts/openfoodfacts-infrastructure/issues/762
