@@ -11,7 +11,7 @@
       {{
         proxmox_containers__limit_to_containers | split(",") | map("trim") | map("int")
       }}
-  when: "(proxmox_containers__limit_to_containers | default(''))  != ''"
+  when: "(proxmox_containers__limit_to_containers | default(null))  is truthy"
 
 - name: Eventually apply a limit for this specific run
   ansible.builtin.set_fact:
@@ -48,8 +48,9 @@
       # extract only the first column (the exact template filename),
       # the rest of the pveam line (version, arch columns...) must not
       # end up in the download url
-      pveam available |
-      awk '$2 ~ /^debian-{{ ansible_facts['distribution_major_version'] }}-standard_/ { print $2; exit }'
+      pveam available | \
+      awk '$2 ~ /^debian-{{ ansible_facts['distribution_major_version'] }}-standard_/ { print $2 }' |\
+      head -n 1
   changed_when: false
   register: _proxmox_containers__debian_template_name
 

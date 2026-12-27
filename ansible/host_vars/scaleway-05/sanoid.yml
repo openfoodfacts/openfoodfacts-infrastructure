@@ -5,3 +5,7 @@ sanoid__create_operators:
     server: scaleway-04
     server_fqdn: scaleway-04.infra.openfoodfacts.org
     needs_sync_snap: false
+  - username: scaleway05operator
+    server: scaleway-01
+    server_fqdn: scaleway-01.infra.openfoodfacts.org
+    needs_sync_snap: false

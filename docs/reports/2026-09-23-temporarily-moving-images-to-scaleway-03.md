@@ -19,7 +19,7 @@ I created a container for the images reverse-proxy, following [Proxmox / how to 
 
 We need to mount images in the container,
 
-I logged inside the CT to `mkdir /mnt/off/images`
+I logged inside the CT to `mkdir -p /mnt/off/images`
 
 Note that I must have a folder named `images`
 because the url of images starts with `images/products/...`

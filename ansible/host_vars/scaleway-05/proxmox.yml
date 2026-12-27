@@ -23,3 +23,34 @@ proxmox_node__pve_storages:
     type: zfspool
     pool: zfs-hdd
     state: absent
+
+proxmox_containers__containers:
+  - id: 117
+    hostname: scaleway-images
+    features:
+      - nesting=1
+    cores: 6
+    memory: "{{ 12 * 1024 }}"
+    netif:
+      net0:
+        # private ipv4
+        name: eth0
+        ip: 10.13.1.117/16
+        gw: 10.13.0.5
+        bridge: vmbr1
+      net1:
+        # public ipv6
+        name: eth1
+        ip6: "2001:bc8:c025:11:117::/48"
+        gw6: "2001:bc8:c025:ffff:ffff:ffff:ffff:ff7f"
+        bridge: vmbr1
+    disk:
+      storage: zfs-hdd-pve
+      size: 30
+    # same idmap as off/obf etc. containers
+    # to have > 1000 userid matching the host
+    idmap:
+      - content: "u 0 100000 1000"
+      - content: "g 0 100000 1000"
+      - content: "u 1000 1000 64536"
+      - content: "g 1000 1000 64536"
