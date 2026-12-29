@@ -23,6 +23,7 @@ reverse_proxy_docker__websites:
     public_paths:
       # enable external monitoring of grafana state
       - "/healthz"
+      - "/api/health"
 
   - url: "elasticsearch.openfoodfacts.org"
     proxy_pass: "elasticsearch:9200"
