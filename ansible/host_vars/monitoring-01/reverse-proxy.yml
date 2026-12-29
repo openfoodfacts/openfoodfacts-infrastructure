@@ -18,6 +18,11 @@ reverse_proxy_docker__websites:
 
   - url: "grafana.openfoodfacts.org"
     proxy_pass: "grafana:3000"
+    username: "off"
+    password: "{{ password_monitoring_sites }}"
+    public_paths:
+      # enable external monitoring of grafana state
+      - "/healthz"
 
   - url: "elasticsearch.openfoodfacts.org"
     proxy_pass: "elasticsearch:9200"
