@@ -1,0 +1,192 @@
+---
+# WireGuard mesh and admin ingress role
+# See docs/explanation/software/wireguard.md for the network plan.
+
+- name: End play for hosts where WireGuard is disabled
+  ansible.builtin.meta: end_host
+  when: not (wireguard__enabled | bool)
+
+- name: Assert WireGuard host variables are defined
+  ansible.builtin.assert:
+    that:
+      - wireguard__address_v4 | default('') | length > 0
+      - wireguard__mesh_network_v4 | default('') | length > 0
+    fail_msg: >-
+      wireguard__address_v4 must be defined for {{ inventory_hostname }}
+      in host_vars/{{ inventory_hostname }}/wireguard.yml
+
+- name: Install wireguard-tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+    update_cache: true
+
+- name: Create /etc/wireguard directory
+  ansible.builtin.file:
+    path: /etc/wireguard
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Enable IPv4 forwarding for WireGuard routing
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_set: true
+    state: present
+    reload: true
+
+# ---------------------------------------------------------------------------
+# Mesh interface
+# ---------------------------------------------------------------------------
+
+- name: Generate WireGuard mesh private key
+  ansible.builtin.shell:
+    cmd: umask 077 && wg genkey > {{ wireguard__private_key_path }}
+    creates: "{{ wireguard__private_key_path }}"
+  no_log: true
+
+- name: Get WireGuard mesh public key
+  ansible.builtin.shell:
+    cmd: wg pubkey < {{ wireguard__private_key_path }}
+  register: _wireguard__mesh_public_key_cmd
+  changed_when: false
+
+- name: Register WireGuard mesh public key
+  ansible.builtin.set_fact:
+    wireguard__public_key: "{{ _wireguard__mesh_public_key_cmd.stdout | trim }}"
+
+- name: Read WireGuard mesh private key
+  ansible.builtin.slurp:
+    src: "{{ wireguard__private_key_path }}"
+  register: _wireguard__mesh_private_key_slurp
+  no_log: true
+
+- name: Write WireGuard mesh configuration
+  ansible.builtin.template:
+    src: wireguard-mesh.conf.j2
+    dest: "/etc/wireguard/{{ wireguard__interface }}.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  vars:
+    _wireguard__mesh_private_key: "{{ _wireguard__mesh_private_key_slurp.content | b64decode }}"
+  no_log: true
+  notify:
+    - WireGuard - Restart mesh interface
+
+- name: Enable and start WireGuard mesh interface
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ wireguard__interface }}"
+    enabled: true
+    state: started
+
+# ---------------------------------------------------------------------------
+# Admin ingress interface (only on ingress nodes)
+# ---------------------------------------------------------------------------
+
+- name: Configure WireGuard admin ingress interface
+  when: (wireguard__admin_pool_v4 | default('')) | length > 0
+  block:
+    - name: Assert WireGuard admin host variables are defined
+      ansible.builtin.assert:
+        that:
+          - wireguard__admin_address_v4 | default('') | length > 0
+        fail_msg: >-
+          wireguard__admin_address_v4 must be defined for {{ inventory_hostname }}
+          in host_vars/{{ inventory_hostname }}/wireguard.yml
+
+    - name: Generate WireGuard admin private key
+      ansible.builtin.shell:
+        cmd: umask 077 && wg genkey > {{ wireguard__admin_private_key_path }}
+        creates: "{{ wireguard__admin_private_key_path }}"
+      no_log: true
+
+    - name: Read WireGuard admin private key
+      ansible.builtin.slurp:
+        src: "{{ wireguard__admin_private_key_path }}"
+      register: _wireguard__admin_private_key_slurp
+      no_log: true
+
+    - name: Write WireGuard admin configuration
+      ansible.builtin.template:
+        src: wireguard-admin.conf.j2
+        dest: "/etc/wireguard/{{ wireguard__admin_interface }}.conf"
+        owner: root
+        group: root
+        mode: "0600"
+      vars:
+        _wireguard__admin_private_key: "{{ _wireguard__admin_private_key_slurp.content | b64decode }}"
+      no_log: true
+      notify:
+        - WireGuard - Restart admin interface
+
+    - name: Enable and start WireGuard admin interface
+      ansible.builtin.systemd_service:
+        name: "wg-quick@{{ wireguard__admin_interface }}"
+        enabled: true
+        state: started
+
+# ---------------------------------------------------------------------------
+# Prometheus exporter
+# ---------------------------------------------------------------------------
+
+- name: Configure WireGuard Prometheus exporter
+  when: wireguard__prometheus_exporter_enabled | bool
+  block:
+    - name: Build WireGuard peer name mapping from mesh peers
+      ansible.builtin.set_fact:
+        _wireguard__peer_names: >-
+          {{ (_wireguard__peer_names | default({}))
+             | combine({hostvars[peer]['wireguard__public_key']: peer}) }}
+      loop: "{{ ansible_play_hosts | reject('equalto', inventory_hostname) | list }}"
+      when: hostvars[peer]['wireguard__public_key'] is defined
+
+    - name: Build WireGuard peer name mapping from admin clients
+      ansible.builtin.set_fact:
+        _wireguard__peer_names: >-
+          {{ (_wireguard__peer_names | default({}))
+             | combine({item.public_key: item.name}) }}
+      loop: "{{ wireguard__admin_clients[inventory_hostname] | default([]) }}"
+      when: (wireguard__admin_pool_v4 | default('')) | length > 0
+
+    - name: Create WireGuard exporter directory
+      ansible.builtin.file:
+        path: "{{ wireguard__prometheus_exporter_script_path | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install WireGuard Prometheus exporter script
+      ansible.builtin.copy:
+        src: wireguard_exporter.py
+        dest: "{{ wireguard__prometheus_exporter_script_path }}"
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write WireGuard peer names file
+      ansible.builtin.copy:
+        content: "{{ _wireguard__peer_names | default({}) | to_nice_json }}\n"
+        dest: "{{ wireguard__prometheus_exporter_peers_file }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Write WireGuard Prometheus exporter service
+      ansible.builtin.template:
+        src: wireguard-exporter.service.j2
+        dest: "{{ wireguard__prometheus_exporter_service_path }}"
+        owner: root
+        group: root
+        mode: "0644"
+      register: _wireguard__exporter_service
+
+    - name: Enable and start WireGuard Prometheus exporter
+      ansible.builtin.systemd_service:
+        name: wireguard-exporter
+        enabled: true
+        state: "{{ 'restarted' if _wireguard__exporter_service.changed else 'started' }}"
+        daemon_reload: "{{ _wireguard__exporter_service.changed }}"

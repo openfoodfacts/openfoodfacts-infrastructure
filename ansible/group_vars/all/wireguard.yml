@@ -1,0 +1,53 @@
+---
+# WireGuard mesh configuration
+# Global network plan and security model: docs/explanation/software/wireguard.md
+
+# Only hosts with wireguard__enabled: true are configured.
+# The rest of the mesh is prepared here for review and can be enabled
+# progressively.
+wireguard__enabled: false
+
+# Mesh interface
+wireguard__interface: wg0
+wireguard__listen_port: 51820
+wireguard__mtu: 1420
+wireguard__mesh_network_v4: "100.64.0.0/24"
+
+# Admin ingress interfaces (on ovh1 and scaleway-01)
+wireguard__admin_interface: wg-admin
+wireguard__admin_listen_port: 51821
+wireguard__admin_networks_v4:
+  - "100.64.254.0/24"
+  - "100.64.255.0/24"
+
+# Admin clients, per ingress host.
+# Each entry:
+#   - name: <unique client name>
+#     public_key: <WireGuard public key>
+#     address_v4: <address inside the ingress admin pool>
+wireguard__admin_clients:
+  ovh1: []
+  scaleway-01: []
+
+# Prometheus exporter
+wireguard__prometheus_exporter_enabled: true
+wireguard__prometheus_exporter_listen: "0.0.0.0"
+wireguard__prometheus_exporter_port: 9586
+
+# Firewall integration with the iptables role.
+# Values are only effective for hosts with wireguard__enabled: true.
+iptables_public_udp_ports: >-
+  {{
+    ([wireguard__listen_port] if (wireguard__enabled | bool) else [])
+    + ([wireguard__admin_listen_port]
+       if (wireguard__enabled | bool and wireguard__admin_pool_v4 | default('') | length > 0)
+       else [])
+  }}
+iptables_vpn_mesh_networks_v4: >-
+  {{ [wireguard__mesh_network_v4] if (wireguard__enabled | bool) else [] }}
+iptables_vpn_admin_networks_v4: >-
+  {{ wireguard__admin_networks_v4 if (wireguard__enabled | bool) else [] }}
+iptables_vpn_admin_allowed_ports: >-
+  {{ [22, 443, 8006] if (wireguard__enabled | bool) else [] }}
+iptables_vpn_admin_allowed_docker_ports: []
+iptables__enable_ip_forward_v4: "{{ wireguard__enabled | bool }}"

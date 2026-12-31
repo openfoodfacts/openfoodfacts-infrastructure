@@ -1,0 +1,13 @@
+---
+# WireGuard mesh - prepared, not enabled yet
+# See docs/explanation/software/wireguard.md
+wireguard__enabled: false
+wireguard__address_v4: "100.64.0.31"
+# Public IPv6 of the osm45 host per docs/reference/moji-datacenter.md.
+# Note: ansible_ssh_host in the inventory is 2a06:c484:5::102, please verify
+# which address is the host endpoint before enabling this host.
+wireguard__endpoint_host: "2a06:c484:5::45"
+wireguard__local_subnets:
+  - "10.3.0.0/24"
+wireguard__advertised_subnets:
+  - "10.3.0.0/24"

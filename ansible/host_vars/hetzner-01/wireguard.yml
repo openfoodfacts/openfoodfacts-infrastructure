@@ -1,0 +1,9 @@
+---
+# WireGuard mesh - prepared, not enabled yet
+# See docs/explanation/software/wireguard.md
+wireguard__enabled: false
+wireguard__address_v4: "100.64.0.21"
+wireguard__local_subnets:
+  - "10.12.0.0/16"
+# Hetzner-02 is the gateway announcing the Hetzner subnets
+wireguard__advertised_subnets: []

@@ -1,0 +1,17 @@
+# {{ ansible_managed }}
+# WireGuard admin ingress interface for {{ inventory_hostname }}
+# Admin pool: {{ wireguard__admin_pool_v4 }}
+# Network plan: docs/explanation/software/wireguard.md
+[Interface]
+Address = {{ wireguard__admin_address_v4 }}/32
+ListenPort = {{ wireguard__admin_listen_port }}
+PrivateKey = {{ _wireguard__admin_private_key }}
+MTU = {{ wireguard__mtu }}
+PostUp = iptables -w -I INPUT -p udp --dport {{ wireguard__admin_listen_port }} -m comment --comment "wireguard admin ({{ wireguard__admin_interface }})" -j ACCEPT
+PostDown = iptables -w -D INPUT -p udp --dport {{ wireguard__admin_listen_port }} -m comment --comment "wireguard admin ({{ wireguard__admin_interface }})" -j ACCEPT || true
+{% for client in wireguard__admin_clients[inventory_hostname] | default([]) %}
+[Peer]
+# {{ client.name }}
+PublicKey = {{ client.public_key }}
+AllowedIPs = {{ client.address_v4 }}/32
+{% endfor %}

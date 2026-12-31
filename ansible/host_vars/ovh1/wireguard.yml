@@ -1,0 +1,14 @@
+---
+# WireGuard mesh - pilot host and admin ingress (OVH)
+# See docs/explanation/software/wireguard.md
+wireguard__enabled: true
+wireguard__address_v4: "100.64.0.1"
+wireguard__local_subnets:
+  - "10.0.0.0/24"
+  - "10.1.0.0/24"
+wireguard__advertised_subnets:
+  - "10.0.0.0/24"
+  - "10.1.0.0/24"
+# Admin ingress (separate wg-admin interface)
+wireguard__admin_pool_v4: "100.64.254.0/24"
+wireguard__admin_address_v4: "100.64.254.1"

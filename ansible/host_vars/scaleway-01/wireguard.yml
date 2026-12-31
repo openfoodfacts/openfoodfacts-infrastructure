@@ -1,0 +1,14 @@
+---
+# WireGuard mesh - prepared as second admin ingress (Scaleway)
+# Enable when the second ingress should be activated:
+#   wireguard__enabled: true
+# See docs/explanation/software/wireguard.md
+wireguard__enabled: false
+wireguard__address_v4: "100.64.0.11"
+wireguard__local_subnets:
+  - "10.13.0.0/16"
+wireguard__advertised_subnets:
+  - "10.13.0.0/16"
+# Admin ingress (separate wg-admin interface)
+wireguard__admin_pool_v4: "100.64.255.0/24"
+wireguard__admin_address_v4: "100.64.255.1"

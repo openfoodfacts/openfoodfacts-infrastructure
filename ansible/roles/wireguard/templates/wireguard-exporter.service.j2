@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Prometheus exporter for WireGuard
+Documentation=https://github.com/openfoodfacts/openfoodfacts-infrastructure/blob/develop/docs/explanation/software/wireguard.md
+After=network.target wg-quick@{{ wireguard__interface }}.service
+
+[Service]
+Type=simple
+User=root
+ExecStart=/usr/bin/python3 {{ wireguard__prometheus_exporter_script_path }} --listen {{ wireguard__prometheus_exporter_listen }} --port {{ wireguard__prometheus_exporter_port }} --peers-file {{ wireguard__prometheus_exporter_peers_file }}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

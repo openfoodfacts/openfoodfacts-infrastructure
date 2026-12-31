@@ -17,6 +17,20 @@ create InternalHost6 hash:ip family inet6 hashsize 1024 maxelem 65536 comment
 {% for ip_mask in (iptables_internal_hosts_ips_v6|sort) %}
 add InternalHost6 {{ ip_mask }} comment "internal host"
 {% endfor %}
+{% if iptables_vpn_mesh_networks_v4 | default([]) | length > 0 %}
+# VPN mesh networks
+create VPNMesh4 hash:net family inet hashsize 1024 maxelem 65536 comment
+{% for ip_mask in (iptables_vpn_mesh_networks_v4|sort) %}
+add VPNMesh4 {{ ip_mask }} comment "VPN mesh network"
+{% endfor %}
+{% endif %}
+{% if iptables_vpn_admin_networks_v4 | default([]) | length > 0 %}
+# VPN admin networks
+create VPNAdmin4 hash:net family inet hashsize 1024 maxelem 65536 comment
+{% for ip_mask in (iptables_vpn_admin_networks_v4|sort) %}
+add VPNAdmin4 {{ ip_mask }} comment "VPN admin network"
+{% endfor %}
+{% endif %}
 # container / vm networks
 create ContainerNet4 hash:net family inet hashsize 1024 maxelem 65536 comment
 {% for ip_mask in (iptables_container_networks_v4|sort) %}

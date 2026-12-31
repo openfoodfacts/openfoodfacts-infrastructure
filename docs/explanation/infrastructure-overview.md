@@ -42,6 +42,9 @@ We also have some paid servers:
 We still need to deploy stunnel for clear text tcp services transiting through
 (also to avoid ip rules)
 
+A WireGuard mesh is being set up to replace these Stunnel connections between
+data centers, see [WireGuard](./software/wireguard.md).
+
 ### IP tables
 
 We limit access to certain services through IP tables rules.

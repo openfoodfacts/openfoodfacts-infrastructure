@@ -1,0 +1,10 @@
+---
+- name: WireGuard - Restart mesh interface
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ wireguard__interface }}"
+    state: restarted
+
+- name: WireGuard - Restart admin interface
+  ansible.builtin.systemd_service:
+    name: "wg-quick@{{ wireguard__admin_interface }}"
+    state: restarted

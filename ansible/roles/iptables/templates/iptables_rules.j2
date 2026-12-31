@@ -18,6 +18,8 @@
 {% set iptables_extra_rules_filter = iptables_extra_rules_filter_v4 %}
 {% set iptables_extra_rules_nat = iptables_extra_rules_nat_v4 %}
 {% endif %}
+{% set vpn_mesh_enabled = (iptables_rules_version == "v4") and (iptables_vpn_mesh_networks_v4 | default([]) | length > 0) %}
+{% set vpn_admin_enabled = (iptables_rules_version == "v4") and (iptables_vpn_admin_networks_v4 | default([]) | length > 0) %}
 
 # RAW START ##############
 *raw
@@ -42,10 +44,24 @@ COMMIT
 -A INPUT -i {{ localhost_name }} -j ACCEPT
 # Private network traffic
 -A INPUT -m set --match-set {{ private_net_set }} src -j ACCEPT
+# VPN mesh traffic (trusted like private networks)
+{% if vpn_mesh_enabled %}
+-A INPUT -m set --match-set VPNMesh4 src -j ACCEPT
+{% endif %}
 # Public ports
 {% for port in iptables_public_ports %}
 -A INPUT -p tcp -m tcp --dport {{ port }} -j ACCEPT
 {% endfor %}
+# Public UDP ports
+{% for port in iptables_public_udp_ports | default([]) %}
+-A INPUT -p udp -m udp --dport {{ port }} -j ACCEPT
+{% endfor %}
+# VPN admin ports
+{% if vpn_admin_enabled %}
+{% for port in iptables_vpn_admin_allowed_ports | default([]) %}
+-A INPUT -m set --match-set VPNAdmin4 src -p tcp -m tcp --dport {{ port }} -j ACCEPT
+{% endfor %}
+{% endif %}
 # Internal host exposed ports
 {% for port in iptables_internal_hosts_only_ports %}
 -A INPUT -m set --match-set {{ internal_host_set }} src -p tcp -m tcp --dport {{ port }} -j ACCEPT
@@ -62,6 +78,16 @@ COMMIT
 -A DOCKER-USER -i {{ localhost_name }} -j RETURN
 # Private network traffic
 -A DOCKER-USER -m set --match-set {{ private_net_set }} src -j RETURN
+# VPN mesh traffic
+{% if vpn_mesh_enabled %}
+-A DOCKER-USER -m set --match-set VPNMesh4 src -j RETURN
+{% endif %}
+# VPN admin docker ports
+{% if vpn_admin_enabled %}
+{% for port in iptables_vpn_admin_allowed_docker_ports | default([]) %}
+-A DOCKER-USER -m set --match-set VPNAdmin4 src -p tcp -m conntrack --ctorigdstport {{ port }} -j RETURN
+{% endfor %}
+{% endif %}
 # Public ports, we need to use conntrack
 # see https://docs.docker.com/engine/network/firewall-iptables/#match-the-original-ip-and-ports-for-requests
 {% for port in iptables_public_docker_ports %}

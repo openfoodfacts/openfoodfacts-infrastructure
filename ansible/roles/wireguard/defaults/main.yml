@@ -1,0 +1,56 @@
+---
+# WireGuard role defaults
+# See docs/explanation/software/wireguard.md for the network plan.
+
+# Only hosts with wireguard__enabled: true are configured.
+# This lets us prepare the whole mesh in the inventory and vars for review,
+# while rolling it out progressively.
+wireguard__enabled: false
+
+# Mesh interface
+wireguard__interface: wg0
+wireguard__listen_port: 51820
+# Overlay address of this host, without netmask (eg. 100.64.0.1)
+wireguard__address_v4: ""
+# Overlay network (used for firewall rules and documentation)
+wireguard__mesh_network_v4: "100.64.0.0/24"
+# MTU of the WireGuard interfaces
+wireguard__mtu: 1420
+
+# Public endpoint of this host, defaults to ansible_ssh_host.
+# Override for hosts whose inventory address is not their public endpoint
+# (eg. when SSH uses a jump host or a different IPv6 address).
+wireguard__endpoint_host: ""
+
+# Private key path
+wireguard__private_key_path: "/etc/wireguard/{{ wireguard__interface }}.private.key"
+
+# Internal subnets that are directly reachable from this host (via local
+# network). They are never routed through WireGuard and are filtered out from
+# the AllowedIPs of peering hosts, so that local traffic keeps using the local
+# NIC (eg. OVH hosts share 10.0.0.0/8 over a 9000 MTU bridge).
+wireguard__local_subnets: []
+# Subnets that this host announces to the rest of the mesh.
+# Usually only one host per site (the gateway host) announces the site's
+# guest subnet(s); all other hosts announce nothing.
+wireguard__advertised_subnets: []
+
+# Admin ingress (only on ingress hosts: ovh1 and scaleway-01)
+# Example:
+#   wireguard__admin_pool_v4: "100.64.254.0/24"
+#   wireguard__admin_address_v4: "100.64.254.1"
+wireguard__admin_interface: wg-admin
+wireguard__admin_listen_port: 51821
+wireguard__admin_pool_v4: ""
+wireguard__admin_address_v4: ""
+wireguard__admin_private_key_path: "/etc/wireguard/{{ wireguard__admin_interface }}.private.key"
+# Admin clients per ingress host, see ansible/group_vars/all/wireguard.yml
+wireguard__admin_clients: {}
+
+# Prometheus exporter
+wireguard__prometheus_exporter_enabled: true
+wireguard__prometheus_exporter_listen: "0.0.0.0"
+wireguard__prometheus_exporter_port: 9586
+wireguard__prometheus_exporter_script_path: /usr/local/lib/wireguard-exporter/wireguard_exporter.py
+wireguard__prometheus_exporter_service_path: /etc/systemd/system/wireguard-exporter.service
+wireguard__prometheus_exporter_peers_file: /etc/wireguard/wireguard-peers.json

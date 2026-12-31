@@ -4,6 +4,7 @@ fail2ban_iptables_ignoreips: >-
   {{
     off_internal_hosts_ips_v4 |
     union(off_private_networks_v4) |
+    union(iptables_vpn_mesh_networks_v4 | default([])) |
     union(off_internal_hosts_ips_v6) |
     union(off_private_networks_v6)
   }}

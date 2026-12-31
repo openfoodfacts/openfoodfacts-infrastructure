@@ -3,6 +3,17 @@
 
 # List of ports to open on the public interface (except docker containers)
 iptables_public_ports: [22]
+# List of UDP ports to open on the public interface (except docker containers)
+iptables_public_udp_ports: []
+# Optional VPN networks, handled through separate ipsets (IPv4 only)
+# Mesh networks are considered trusted like private networks.
+# Admin networks only get explicit port access.
+iptables_vpn_mesh_networks_v4: []
+iptables_vpn_admin_networks_v4: []
+# Ports allowed from VPN admin networks (TCP)
+iptables_vpn_admin_allowed_ports: []
+# Docker ports allowed from VPN admin networks (TCP)
+iptables_vpn_admin_allowed_docker_ports: []
 # List of ports to open only to our servers (except docker containers)
 iptables_internal_hosts_only_ports: []
 # List of docker ports to open on the public interface

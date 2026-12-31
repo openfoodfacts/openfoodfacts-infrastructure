@@ -1,0 +1,26 @@
+# {{ ansible_managed }}
+# WireGuard mesh interface for {{ inventory_hostname }}
+# Network plan: docs/explanation/software/wireguard.md
+{% set exporter_post_up = '; iptables -w -I INPUT -s ' ~ wireguard__mesh_network_v4 ~ ' -p tcp --dport ' ~ wireguard__prometheus_exporter_port ~ ' -m comment --comment "wireguard prometheus exporter" -j ACCEPT' if wireguard__prometheus_exporter_enabled else '' %}
+{% set exporter_post_down = '; iptables -w -D INPUT -s ' ~ wireguard__mesh_network_v4 ~ ' -p tcp --dport ' ~ wireguard__prometheus_exporter_port ~ ' -m comment --comment "wireguard prometheus exporter" -j ACCEPT || true' if wireguard__prometheus_exporter_enabled else '' %}
+[Interface]
+Address = {{ wireguard__address_v4 }}/32
+ListenPort = {{ wireguard__listen_port }}
+PrivateKey = {{ _wireguard__mesh_private_key }}
+MTU = {{ wireguard__mtu }}
+PostUp = iptables -w -I INPUT -p udp --dport {{ wireguard__listen_port }} -m comment --comment "wireguard mesh ({{ wireguard__interface }})" -j ACCEPT{{ exporter_post_up }}
+PostDown = iptables -w -D INPUT -p udp --dport {{ wireguard__listen_port }} -m comment --comment "wireguard mesh ({{ wireguard__interface }})" -j ACCEPT || true{{ exporter_post_down }}
+{% for peer in ansible_play_hosts | reject('equalto', inventory_hostname) | list %}
+{% if hostvars[peer]['wireguard__public_key'] is defined %}
+{% set peer_subnets = (hostvars[peer]['wireguard__advertised_subnets'] | default([])) | difference(wireguard__local_subnets | default([])) %}
+{% set peer_admin_pool = ([hostvars[peer]['wireguard__admin_pool_v4']] if (hostvars[peer]['wireguard__admin_pool_v4'] | default('')) else []) %}
+{% set peer_allowed_ips = [hostvars[peer]['wireguard__address_v4'] ~ '/32'] + peer_subnets + peer_admin_pool %}
+{% set peer_endpoint_host = hostvars[peer]['wireguard__endpoint_host'] if (hostvars[peer]['wireguard__endpoint_host'] | default('')) else hostvars[peer]['ansible_ssh_host'] %}
+{% set peer_endpoint = '[' ~ peer_endpoint_host ~ ']' if ':' in peer_endpoint_host else peer_endpoint_host %}
+[Peer]
+# {{ peer }}
+PublicKey = {{ hostvars[peer]['wireguard__public_key'] }}
+AllowedIPs = {{ peer_allowed_ips | join(', ') }}
+Endpoint = {{ peer_endpoint }}:{{ hostvars[peer]['wireguard__listen_port'] | default(wireguard__listen_port) }}
+{% endif %}
+{% endfor %}
