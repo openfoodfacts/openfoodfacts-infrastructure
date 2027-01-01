@@ -1,0 +1,206 @@
+---
+# Prepare a host using only ansible.builtin.raw (no Python required on target).
+# See website https://docs.ansible.com/ansible/latest/collections/ansible/builtin/raw_module.html
+# At the end of this file, the following facts are set:
+#   wireguard__public_key            (mesh public key, or placeholder in check mode)
+#   _wireguard__mesh_private_key     (mesh private key, or placeholder)
+#   _wireguard__admin_private_key    (admin private key, only on ingress hosts)
+
+- name: Check if wireguard-tools is installed (raw)
+  ansible.builtin.raw: command -v wg >/dev/null 2>&1
+  register: _wireguard__raw_wg_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install wireguard-tools (raw)
+  ansible.builtin.raw: >-
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq &&
+    DEBIAN_FRONTEND=noninteractive apt-get install -y wireguard-tools
+  when:
+    - not ansible_check_mode
+    - _wireguard__raw_wg_check.rc != 0
+  changed_when: true
+
+- name: Report wireguard-tools installation in check mode
+  ansible.builtin.debug:
+    msg: "wireguard-tools would be installed on {{ inventory_hostname }}"
+  when:
+    - ansible_check_mode
+    - _wireguard__raw_wg_check.rc != 0
+  changed_when: true
+
+- name: Check /etc/wireguard directory (raw)
+  ansible.builtin.raw: test -d /etc/wireguard
+  register: _wireguard__raw_dir_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Create /etc/wireguard directory (raw)
+  ansible.builtin.raw: install -d -m 0700 /etc/wireguard
+  when:
+    - not ansible_check_mode
+    - _wireguard__raw_dir_check.rc != 0
+  changed_when: true
+
+- name: Report /etc/wireguard directory in check mode
+  ansible.builtin.debug:
+    msg: "/etc/wireguard would be created on {{ inventory_hostname }}"
+  when:
+    - ansible_check_mode
+    - _wireguard__raw_dir_check.rc != 0
+  changed_when: true
+
+- name: Read IPv4 forwarding state (raw)
+  ansible.builtin.raw: |
+    echo "$(sysctl -n net.ipv4.ip_forward 2>/dev/null || echo 0)"
+    cat /etc/sysctl.d/90-wireguard.conf 2>/dev/null || true
+  register: _wireguard__raw_ip_forward
+  changed_when: false
+  check_mode: false
+
+- name: Compute IPv4 forwarding change state (raw)
+  ansible.builtin.set_fact:
+    _wireguard__raw_ip_forward_needs_change: >-
+      {{
+        (_wireguard__raw_ip_forward.stdout_lines[0] | default('0')) != '1'
+        or ((_wireguard__raw_ip_forward.stdout_lines[1:] | join('\n'))
+            != 'net.ipv4.ip_forward = 1')
+      }}
+
+- name: Enable IPv4 forwarding for WireGuard routing (raw)
+  ansible.builtin.raw: |
+    set -e
+    sysctl -w net.ipv4.ip_forward=1 >/dev/null
+    install -d -m 0755 /etc/sysctl.d
+    printf '%s\n' 'net.ipv4.ip_forward = 1' > /etc/sysctl.d/90-wireguard.conf
+  when:
+    - not ansible_check_mode
+    - _wireguard__raw_ip_forward_needs_change | bool
+  changed_when: true
+
+- name: Report IPv4 forwarding change in check mode
+  ansible.builtin.debug:
+    msg: "net.ipv4.ip_forward would be set to 1 on {{ inventory_hostname }}"
+  when:
+    - ansible_check_mode
+    - _wireguard__raw_ip_forward_needs_change | bool
+  changed_when: true
+
+# ---------------------------------------------------------------------------
+# Mesh key
+# ---------------------------------------------------------------------------
+
+- name: Check WireGuard mesh private key (raw)
+  ansible.builtin.raw: test -s {{ wireguard__private_key_path }}
+  register: _wireguard__raw_mesh_key_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Generate WireGuard mesh private key (raw)
+  ansible.builtin.raw: >-
+    umask 077 && wg genkey > {{ wireguard__private_key_path }} &&
+    chmod 600 {{ wireguard__private_key_path }}
+  when:
+    - not ansible_check_mode
+    - _wireguard__raw_mesh_key_check.rc != 0
+  changed_when: true
+  no_log: true
+
+- name: Report WireGuard mesh key generation in check mode
+  ansible.builtin.debug:
+    msg: "WireGuard mesh private key would be generated on {{ inventory_hostname }}"
+  when:
+    - ansible_check_mode
+    - _wireguard__raw_mesh_key_check.rc != 0
+  changed_when: true
+
+- name: Read WireGuard mesh private key (raw)
+  ansible.builtin.raw: cat {{ wireguard__private_key_path }}
+  register: _wireguard__raw_mesh_private_key
+  changed_when: false
+  no_log: true
+  check_mode: false
+  when: (not ansible_check_mode) or (_wireguard__raw_mesh_key_check.rc == 0)
+
+- name: Set WireGuard mesh private key fact
+  ansible.builtin.set_fact:
+    _wireguard__mesh_private_key: >-
+      {{ (_wireguard__raw_mesh_private_key.stdout | trim)
+         if (_wireguard__raw_mesh_private_key.stdout | default('') | length > 0)
+         else '<private key will be generated on ' ~ inventory_hostname ~ '>' }}
+  no_log: true
+
+- name: Get WireGuard mesh public key (raw)
+  ansible.builtin.raw: wg pubkey < {{ wireguard__private_key_path }}
+  register: _wireguard__raw_mesh_public_key
+  changed_when: false
+  check_mode: false
+  when:
+    - _wireguard__raw_wg_check.rc == 0
+    - (not ansible_check_mode) or (_wireguard__raw_mesh_key_check.rc == 0)
+
+- name: Register WireGuard mesh public key
+  ansible.builtin.set_fact:
+    wireguard__public_key: >-
+      {{ (_wireguard__raw_mesh_public_key.stdout | trim)
+         if (_wireguard__raw_mesh_public_key.stdout | default('') | length > 0)
+         else '<public key will be generated on ' ~ inventory_hostname ~ '>' }}
+
+# ---------------------------------------------------------------------------
+# Admin ingress key (only on ingress nodes)
+# ---------------------------------------------------------------------------
+
+- name: Prepare WireGuard admin ingress key (raw)
+  when: (wireguard__admin_pool_v4 | default('')) | length > 0
+  block:
+    - name: Assert WireGuard admin host variables are defined
+      ansible.builtin.assert:
+        that:
+          - wireguard__admin_address_v4 | default('') | length > 0
+        fail_msg: >-
+          wireguard__admin_address_v4 must be defined for {{ inventory_hostname }}
+          in host_vars/{{ inventory_hostname }}/wireguard.yml
+
+    - name: Check WireGuard admin private key (raw)
+      ansible.builtin.raw: test -s {{ wireguard__admin_private_key_path }}
+      register: _wireguard__raw_admin_key_check
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Generate WireGuard admin private key (raw)
+      ansible.builtin.raw: >-
+        umask 077 && wg genkey > {{ wireguard__admin_private_key_path }} &&
+        chmod 600 {{ wireguard__admin_private_key_path }}
+      when:
+        - not ansible_check_mode
+        - _wireguard__raw_admin_key_check.rc != 0
+      changed_when: true
+      no_log: true
+
+    - name: Report WireGuard admin key generation in check mode
+      ansible.builtin.debug:
+        msg: "WireGuard admin private key would be generated on {{ inventory_hostname }}"
+      when:
+        - ansible_check_mode
+        - _wireguard__raw_admin_key_check.rc != 0
+      changed_when: true
+
+    - name: Read WireGuard admin private key (raw)
+      ansible.builtin.raw: cat {{ wireguard__admin_private_key_path }}
+      register: _wireguard__raw_admin_private_key
+      changed_when: false
+      no_log: true
+      check_mode: false
+      when: (not ansible_check_mode) or (_wireguard__raw_admin_key_check.rc == 0)
+
+    - name: Set WireGuard admin private key fact
+      ansible.builtin.set_fact:
+        _wireguard__admin_private_key: >-
+          {{ (_wireguard__raw_admin_private_key.stdout | trim)
+             if (_wireguard__raw_admin_private_key.stdout | default('') | length > 0)
+             else '<private key will be generated on ' ~ inventory_hostname ~ '>' }}
+      no_log: true

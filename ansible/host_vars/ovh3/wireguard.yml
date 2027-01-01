@@ -2,6 +2,7 @@
 # WireGuard mesh - prepared, not enabled yet
 # See docs/explanation/software/wireguard.md
 wireguard__enabled: false
+wireguard__raw_mode: true
 wireguard__address_v4: "100.64.0.3"
 wireguard__local_subnets:
   - "10.0.0.0/24"

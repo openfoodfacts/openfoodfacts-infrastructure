@@ -3,7 +3,9 @@
 # See docs/explanation/software/wireguard.md
 - name: WireGuard VPN mesh
   hosts: wireguard_mesh
-  gather_facts: true
+  # Do not gather facts: legacy hosts (wireguard__raw_mode: true) do not have
+  # a recent enough Python for the setup module, and the role does not need facts.
+  gather_facts: false
   become: true
   roles:
     - role: wireguard

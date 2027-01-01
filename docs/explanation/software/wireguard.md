@@ -160,6 +160,33 @@ prepared but disabled.
 Pilot: `ovh1` and `ovh2` are enabled. `scaleway-01` is prepared as the second
 ingress node and only needs `wireguard__enabled: true` to be activated.
 
+### Raw mode for legacy hosts (no recent Python needed)
+
+`ansible-core 2.21` requires Python >= 3.9 on the target host. Several older
+hosts (`ovh1`, `ovh2`, `ovh3`, `ks1`, `osm45`) do not have such a Python.
+Therefore those hosts have `wireguard__raw_mode: true` in their
+`host_vars/<host>/wireguard.yml`, and the role uses `ansible.builtin.raw`
+(SSH + shell only) for them:
+
+- no `gather_facts` in `sites/vpn.yml` (`gather_facts: false`),
+  because the `setup` module needs Python;
+- package installation, key generation, file writing (base64 over the
+  connection), sysctl and systemd calls are done with `raw`;
+- public keys are still collected from all active hosts in the same run and
+  written into the other hosts' `[Peer]` sections, so raw and non-raw hosts can
+  be mixed in one mesh.
+
+Check mode is supported:
+
+```bash
+ansible-playbook sites/vpn.yml --check --diff -l ovh1
+```
+
+In check mode the role only runs read-only commands (package check, key
+presence, current file content, sysctl, service state) and prints a unified diff
+for changed files, with private key lines redacted. It does not install
+packages, generate keys, or write files.
+
 ### Roles of hosts
 
 | Host | `wireguard__enabled` | Overlay | Announces | Ingress |

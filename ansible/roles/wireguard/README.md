@@ -23,6 +23,9 @@ The complete network plan, security model and rollout notes are in the
 ## Variables
 
 - `wireguard__enabled` (default `false`): only enabled hosts are configured.
+- `wireguard__raw_mode` (default `false`): use `ansible.builtin.raw` instead of
+  regular modules, for legacy hosts with Python < 3.9. Supports `--check`
+  through read-only remote checks and unified diffs (private keys redacted).
 - `wireguard__address_v4`: overlay address in `100.64.0.0/24`.
 - `wireguard__local_subnets`: subnets directly reachable on the local network.
   They are never routed through WireGuard and are filtered out from peers'
@@ -48,8 +51,14 @@ The complete network plan, security model and rollout notes are in the
 ```
 
 The role works on hosts that are excluded from the regular Ansible base
-configuration (`non_ansible_hosts`), as long as SSH, sudo and Python are
-available.
+configuration (`non_ansible_hosts`), as long as SSH and sudo are available.
+Python is only needed on hosts without `wireguard__raw_mode: true`.
+
+To preview changes:
+
+```bash
+ansible-playbook sites/vpn.yml --check --diff -l ovh1
+```
 
 ## Firewall
 

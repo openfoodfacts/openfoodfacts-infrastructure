@@ -1,0 +1,52 @@
+---
+# Generic raw file writer with check mode support.
+# Variables:
+#   _wireguard__raw_file_path     : destination path
+#   _wireguard__raw_file_content  : desired file content
+#   _wireguard__raw_file_mode     : file mode (default 0644)
+# Sets:
+#   _wireguard__raw_file_changed  : true if the file would change / changed
+
+- name: Read current content of WireGuard file (raw)
+  ansible.builtin.raw: "cat {{ _wireguard__raw_file_path }} 2>/dev/null || true"
+  register: _wireguard__raw_file_current
+  changed_when: false
+  check_mode: false
+
+- name: Compute change state for WireGuard file
+  ansible.builtin.set_fact:
+    _wireguard__raw_file_changed: >-
+      {{
+        ((_wireguard__raw_file_content | string) | trim)
+        != ((_wireguard__raw_file_current.stdout | default('')) | trim)
+      }}
+
+- name: Write WireGuard file (raw)
+  ansible.builtin.raw: |
+    set -e
+    umask 077
+    printf '%s' '{{ _wireguard__raw_file_content | b64encode }}' | base64 -d > {{ _wireguard__raw_file_path }}
+    chmod {{ _wireguard__raw_file_mode | default('0644') }} {{ _wireguard__raw_file_path }}
+  when:
+    - not ansible_check_mode
+    - _wireguard__raw_file_changed | bool
+  changed_when: true
+  no_log: true
+
+- name: Report WireGuard file change (check mode)
+  ansible.builtin.debug:
+    msg: >-
+      {{
+        ((_wireguard__raw_file_current.stdout | default(''))
+          | regex_replace('(?m)^PrivateKey = .*$', 'PrivateKey = <redacted>'))
+        | unified_diff(
+            ((_wireguard__raw_file_content | string)
+              | regex_replace('(?m)^PrivateKey = .*$', 'PrivateKey = <redacted>')),
+            fromfile=_wireguard__raw_file_path,
+            tofile=_wireguard__raw_file_path ~ ' (desired)'
+          )
+      }}
+  when:
+    - ansible_check_mode
+    - _wireguard__raw_file_changed | bool
+  changed_when: true

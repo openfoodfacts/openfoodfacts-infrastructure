@@ -1,0 +1,48 @@
+---
+# Generic raw systemd service enable/start/restart with check mode support.
+# Variables:
+#   _wireguard__raw_service_name     : systemd unit name
+#   _wireguard__raw_service_changed  : true if the unit configuration changed
+
+- name: Check state of WireGuard service (raw)
+  ansible.builtin.raw: |
+    echo "enabled=$(systemctl is-enabled {{ _wireguard__raw_service_name }} 2>/dev/null || true)"
+    echo "active=$(systemctl is-active {{ _wireguard__raw_service_name }} 2>/dev/null || true)"
+  register: _wireguard__raw_service_state
+  changed_when: false
+  check_mode: false
+
+- name: Compute service change state for WireGuard service
+  ansible.builtin.set_fact:
+    _wireguard__raw_service_needs_change: >-
+      {{
+        (_wireguard__raw_service_changed | default(false) | bool)
+        or ('enabled=enabled' not in _wireguard__raw_service_state.stdout)
+        or ('active=active' not in _wireguard__raw_service_state.stdout)
+      }}
+
+- name: Enable and start WireGuard service (raw)
+  ansible.builtin.raw: |
+    set -e
+    systemctl daemon-reload
+    systemctl enable {{ _wireguard__raw_service_name }} >/dev/null
+    {% if _wireguard__raw_service_changed | default(false) | bool %}
+    systemctl restart {{ _wireguard__raw_service_name }}
+    {% else %}
+    systemctl start {{ _wireguard__raw_service_name }}
+    {% endif %}
+  when:
+    - not ansible_check_mode
+    - _wireguard__raw_service_needs_change | bool
+  changed_when: true
+
+- name: Report WireGuard service change (check mode)
+  ansible.builtin.debug:
+    msg: >-
+      {{ _wireguard__raw_service_name }} would be
+      {{ 'restarted' if (_wireguard__raw_service_changed | default(false) | bool) else 'enabled/started' }}
+      on {{ inventory_hostname }}
+  when:
+    - ansible_check_mode
+    - _wireguard__raw_service_needs_change | bool
+  changed_when: true

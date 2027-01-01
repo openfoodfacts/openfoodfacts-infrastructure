@@ -1,0 +1,109 @@
+---
+# Prepare a host using regular Ansible modules (requires Python >= 3.9).
+# At the end of this file, the following facts are set:
+#   wireguard__public_key            (mesh public key, or placeholder in check mode)
+#   _wireguard__mesh_private_key     (mesh private key, or placeholder)
+#   _wireguard__admin_private_key    (admin private key, only on ingress hosts)
+
+- name: Install wireguard-tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+    update_cache: true
+
+- name: Create /etc/wireguard directory
+  ansible.builtin.file:
+    path: /etc/wireguard
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Enable IPv4 forwarding for WireGuard routing
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_set: true
+    state: present
+    reload: true
+
+- name: Check WireGuard mesh private key
+  ansible.builtin.stat:
+    path: "{{ wireguard__private_key_path }}"
+  register: _wireguard__mesh_key_stat
+
+- name: Generate WireGuard mesh private key
+  ansible.builtin.shell:
+    cmd: umask 077 && wg genkey > {{ wireguard__private_key_path }}
+    creates: "{{ wireguard__private_key_path }}"
+  no_log: true
+
+- name: Get WireGuard mesh public key
+  ansible.builtin.shell:
+    cmd: wg pubkey < {{ wireguard__private_key_path }}
+  register: _wireguard__mesh_public_key_cmd
+  changed_when: false
+  check_mode: false
+  when: (not ansible_check_mode) or _wireguard__mesh_key_stat.stat.exists
+
+- name: Register WireGuard mesh public key
+  ansible.builtin.set_fact:
+    wireguard__public_key: >-
+      {{ (_wireguard__mesh_public_key_cmd.stdout | trim)
+         if (_wireguard__mesh_public_key_cmd.stdout | default('') | length > 0)
+         else '<public key will be generated on ' ~ inventory_hostname ~ '>' }}
+
+- name: Read WireGuard mesh private key
+  ansible.builtin.slurp:
+    src: "{{ wireguard__private_key_path }}"
+  register: _wireguard__mesh_private_key_slurp
+  no_log: true
+  check_mode: false
+  when: (not ansible_check_mode) or _wireguard__mesh_key_stat.stat.exists
+
+- name: Set WireGuard mesh private key fact
+  ansible.builtin.set_fact:
+    _wireguard__mesh_private_key: >-
+      {{ (_wireguard__mesh_private_key_slurp.content | b64decode | trim)
+         if (_wireguard__mesh_private_key_slurp.content | default('') | length > 0)
+         else '<private key will be generated on ' ~ inventory_hostname ~ '>' }}
+  no_log: true
+
+# Admin ingress interface (only on ingress nodes)
+- name: Prepare WireGuard admin ingress keys
+  when: (wireguard__admin_pool_v4 | default('')) | length > 0
+  block:
+    - name: Assert WireGuard admin host variables are defined
+      ansible.builtin.assert:
+        that:
+          - wireguard__admin_address_v4 | default('') | length > 0
+        fail_msg: >-
+          wireguard__admin_address_v4 must be defined for {{ inventory_hostname }}
+          in host_vars/{{ inventory_hostname }}/wireguard.yml
+
+    - name: Check WireGuard admin private key
+      ansible.builtin.stat:
+        path: "{{ wireguard__admin_private_key_path }}"
+      register: _wireguard__admin_key_stat
+
+    - name: Generate WireGuard admin private key
+      ansible.builtin.shell:
+        cmd: umask 077 && wg genkey > {{ wireguard__admin_private_key_path }}
+        creates: "{{ wireguard__admin_private_key_path }}"
+      no_log: true
+
+    - name: Read WireGuard admin private key
+      ansible.builtin.slurp:
+        src: "{{ wireguard__admin_private_key_path }}"
+      register: _wireguard__admin_private_key_slurp
+      no_log: true
+      check_mode: false
+      when: (not ansible_check_mode) or _wireguard__admin_key_stat.stat.exists
+
+    - name: Set WireGuard admin private key fact
+      ansible.builtin.set_fact:
+        _wireguard__admin_private_key: >-
+          {{ (_wireguard__admin_private_key_slurp.content | b64decode | trim)
+             if (_wireguard__admin_private_key_slurp.content | default('') | length > 0)
+             else '<private key will be generated on ' ~ inventory_hostname ~ '>' }}
+      no_log: true

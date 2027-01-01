@@ -7,6 +7,12 @@
 # while rolling it out progressively.
 wireguard__enabled: false
 
+# Use ansible.builtin.raw instead of regular modules for this host.
+# Needed for legacy hosts with a Python older than 3.9
+# (ansible-core 2.21 requires Python >= 3.9 on the target).
+# Raw mode also supports --check (read-only remote checks).
+wireguard__raw_mode: false
+
 # Mesh interface
 wireguard__interface: wg0
 wireguard__listen_port: 51820

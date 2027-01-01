@@ -15,121 +15,110 @@
       wireguard__address_v4 must be defined for {{ inventory_hostname }}
       in host_vars/{{ inventory_hostname }}/wireguard.yml
 
-- name: Install wireguard-tools
-  ansible.builtin.apt:
-    name: wireguard-tools
-    state: present
-    update_cache: true
-
-- name: Create /etc/wireguard directory
-  ansible.builtin.file:
-    path: /etc/wireguard
-    state: directory
-    owner: root
-    group: root
-    mode: "0700"
-
-- name: Enable IPv4 forwarding for WireGuard routing
-  ansible.posix.sysctl:
-    name: net.ipv4.ip_forward
-    value: "1"
-    sysctl_set: true
-    state: present
-    reload: true
-
 # ---------------------------------------------------------------------------
-# Mesh interface
+# Phase 1: prepare hosts and generate keys
+# (all enabled hosts must have generated their public key before configs are rendered)
 # ---------------------------------------------------------------------------
 
-- name: Generate WireGuard mesh private key
-  ansible.builtin.shell:
-    cmd: umask 077 && wg genkey > {{ wireguard__private_key_path }}
-    creates: "{{ wireguard__private_key_path }}"
-  no_log: true
+- name: Prepare host in raw mode (no Python required on target)
+  ansible.builtin.include_tasks: setup-raw.yml
+  when: wireguard__raw_mode | bool
 
-- name: Get WireGuard mesh public key
-  ansible.builtin.shell:
-    cmd: wg pubkey < {{ wireguard__private_key_path }}
-  register: _wireguard__mesh_public_key_cmd
-  changed_when: false
+- name: Prepare host in Ansible module mode
+  ansible.builtin.include_tasks: setup-managed.yml
+  when: not (wireguard__raw_mode | bool)
 
-- name: Register WireGuard mesh public key
+# ---------------------------------------------------------------------------
+# Phase 2: mesh interface configuration
+# ---------------------------------------------------------------------------
+
+- name: Write WireGuard mesh configuration (raw mode)
+  ansible.builtin.include_tasks: raw-copy.yml
+  when: wireguard__raw_mode | bool
+  vars:
+    _wireguard__raw_file_path: "/etc/wireguard/{{ wireguard__interface }}.conf"
+    _wireguard__raw_file_content: "{{ lookup('template', 'wireguard-mesh.conf.j2') }}"
+    _wireguard__raw_file_mode: "0600"
+
+- name: Remember mesh configuration change state
   ansible.builtin.set_fact:
-    wireguard__public_key: "{{ _wireguard__mesh_public_key_cmd.stdout | trim }}"
+    _wireguard__mesh_config_changed: "{{ _wireguard__raw_file_changed | default(false) | bool }}"
+  when: wireguard__raw_mode | bool
 
-- name: Read WireGuard mesh private key
-  ansible.builtin.slurp:
-    src: "{{ wireguard__private_key_path }}"
-  register: _wireguard__mesh_private_key_slurp
-  no_log: true
-
-- name: Write WireGuard mesh configuration
+- name: Write WireGuard mesh configuration (module mode)
   ansible.builtin.template:
     src: wireguard-mesh.conf.j2
     dest: "/etc/wireguard/{{ wireguard__interface }}.conf"
     owner: root
     group: root
     mode: "0600"
-  vars:
-    _wireguard__mesh_private_key: "{{ _wireguard__mesh_private_key_slurp.content | b64decode }}"
   no_log: true
+  when: not (wireguard__raw_mode | bool)
   notify:
     - WireGuard - Restart mesh interface
 
-- name: Enable and start WireGuard mesh interface
+- name: Ensure WireGuard mesh service (raw mode)
+  ansible.builtin.include_tasks: service-raw.yml
+  when: wireguard__raw_mode | bool
+  vars:
+    _wireguard__raw_service_name: "wg-quick@{{ wireguard__interface }}"
+    _wireguard__raw_service_changed: "{{ _wireguard__mesh_config_changed | default(false) | bool }}"
+
+- name: Enable and start WireGuard mesh interface (module mode)
   ansible.builtin.systemd_service:
     name: "wg-quick@{{ wireguard__interface }}"
     enabled: true
     state: started
+  when: not (wireguard__raw_mode | bool)
 
 # ---------------------------------------------------------------------------
-# Admin ingress interface (only on ingress nodes)
+# Phase 3: admin ingress interface (only on ingress nodes)
 # ---------------------------------------------------------------------------
 
 - name: Configure WireGuard admin ingress interface
   when: (wireguard__admin_pool_v4 | default('')) | length > 0
   block:
-    - name: Assert WireGuard admin host variables are defined
-      ansible.builtin.assert:
-        that:
-          - wireguard__admin_address_v4 | default('') | length > 0
-        fail_msg: >-
-          wireguard__admin_address_v4 must be defined for {{ inventory_hostname }}
-          in host_vars/{{ inventory_hostname }}/wireguard.yml
+    - name: Write WireGuard admin configuration (raw mode)
+      ansible.builtin.include_tasks: raw-copy.yml
+      when: wireguard__raw_mode | bool
+      vars:
+        _wireguard__raw_file_path: "/etc/wireguard/{{ wireguard__admin_interface }}.conf"
+        _wireguard__raw_file_content: "{{ lookup('template', 'wireguard-admin.conf.j2') }}"
+        _wireguard__raw_file_mode: "0600"
 
-    - name: Generate WireGuard admin private key
-      ansible.builtin.shell:
-        cmd: umask 077 && wg genkey > {{ wireguard__admin_private_key_path }}
-        creates: "{{ wireguard__admin_private_key_path }}"
-      no_log: true
+    - name: Remember admin configuration change state
+      ansible.builtin.set_fact:
+        _wireguard__admin_config_changed: "{{ _wireguard__raw_file_changed | default(false) | bool }}"
+      when: wireguard__raw_mode | bool
 
-    - name: Read WireGuard admin private key
-      ansible.builtin.slurp:
-        src: "{{ wireguard__admin_private_key_path }}"
-      register: _wireguard__admin_private_key_slurp
-      no_log: true
-
-    - name: Write WireGuard admin configuration
+    - name: Write WireGuard admin configuration (module mode)
       ansible.builtin.template:
         src: wireguard-admin.conf.j2
         dest: "/etc/wireguard/{{ wireguard__admin_interface }}.conf"
         owner: root
         group: root
         mode: "0600"
-      vars:
-        _wireguard__admin_private_key: "{{ _wireguard__admin_private_key_slurp.content | b64decode }}"
       no_log: true
+      when: not (wireguard__raw_mode | bool)
       notify:
         - WireGuard - Restart admin interface
 
-    - name: Enable and start WireGuard admin interface
+    - name: Ensure WireGuard admin service (raw mode)
+      ansible.builtin.include_tasks: service-raw.yml
+      when: wireguard__raw_mode | bool
+      vars:
+        _wireguard__raw_service_name: "wg-quick@{{ wireguard__admin_interface }}"
+        _wireguard__raw_service_changed: "{{ _wireguard__admin_config_changed | default(false) | bool }}"
+
+    - name: Enable and start WireGuard admin interface (module mode)
       ansible.builtin.systemd_service:
         name: "wg-quick@{{ wireguard__admin_interface }}"
         enabled: true
         state: started
+      when: not (wireguard__raw_mode | bool)
 
 # ---------------------------------------------------------------------------
-# Prometheus exporter
+# Phase 4: Prometheus exporter
 # ---------------------------------------------------------------------------
 
 - name: Configure WireGuard Prometheus exporter
@@ -141,6 +130,8 @@
           {{ (_wireguard__peer_names | default({}))
              | combine({hostvars[peer]['wireguard__public_key']: peer}) }}
       loop: "{{ ansible_play_hosts | reject('equalto', inventory_hostname) | list }}"
+      loop_control:
+        loop_var: peer
       when: hostvars[peer]['wireguard__public_key'] is defined
 
     - name: Build WireGuard peer name mapping from admin clients
@@ -151,42 +142,134 @@
       loop: "{{ wireguard__admin_clients[inventory_hostname] | default([]) }}"
       when: (wireguard__admin_pool_v4 | default('')) | length > 0
 
-    - name: Create WireGuard exporter directory
-      ansible.builtin.file:
-        path: "{{ wireguard__prometheus_exporter_script_path | dirname }}"
-        state: directory
-        owner: root
-        group: root
-        mode: "0755"
+    - name: Configure WireGuard Prometheus exporter (raw mode)
+      when: wireguard__raw_mode | bool
+      block:
+        - name: Check Python version for Prometheus exporter (raw)
+          ansible.builtin.raw: >-
+            python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 7) else 1)'
+            >/dev/null 2>&1
+          register: _wireguard__raw_exporter_python
+          changed_when: false
+          failed_when: false
+          check_mode: false
 
-    - name: Install WireGuard Prometheus exporter script
-      ansible.builtin.copy:
-        src: wireguard_exporter.py
-        dest: "{{ wireguard__prometheus_exporter_script_path }}"
-        owner: root
-        group: root
-        mode: "0755"
+        - name: Warn when Python is too old for the Prometheus exporter
+          ansible.builtin.debug:
+            msg: >-
+              Python >= 3.7 is required for the WireGuard Prometheus exporter,
+              skipping exporter on {{ inventory_hostname }}
+          when: _wireguard__raw_exporter_python.rc != 0
 
-    - name: Write WireGuard peer names file
-      ansible.builtin.copy:
-        content: "{{ _wireguard__peer_names | default({}) | to_nice_json }}\n"
-        dest: "{{ wireguard__prometheus_exporter_peers_file }}"
-        owner: root
-        group: root
-        mode: "0644"
+        - name: Configure WireGuard Prometheus exporter files (raw mode)
+          when: _wireguard__raw_exporter_python.rc == 0
+          block:
+            - name: Check WireGuard exporter directory (raw)
+              ansible.builtin.raw: "test -d {{ wireguard__prometheus_exporter_script_path | dirname }}"
+              register: _wireguard__raw_exporter_dir_check
+              changed_when: false
+              failed_when: false
+              check_mode: false
 
-    - name: Write WireGuard Prometheus exporter service
-      ansible.builtin.template:
-        src: wireguard-exporter.service.j2
-        dest: "{{ wireguard__prometheus_exporter_service_path }}"
-        owner: root
-        group: root
-        mode: "0644"
-      register: _wireguard__exporter_service
+            - name: Create WireGuard exporter directory (raw)
+              ansible.builtin.raw: "install -d -m 0755 {{ wireguard__prometheus_exporter_script_path | dirname }}"
+              when:
+                - not ansible_check_mode
+                - _wireguard__raw_exporter_dir_check.rc != 0
+              changed_when: true
 
-    - name: Enable and start WireGuard Prometheus exporter
-      ansible.builtin.systemd_service:
-        name: wireguard-exporter
-        enabled: true
-        state: "{{ 'restarted' if _wireguard__exporter_service.changed else 'started' }}"
-        daemon_reload: "{{ _wireguard__exporter_service.changed }}"
+            - name: Report WireGuard exporter directory in check mode
+              ansible.builtin.debug:
+                msg: >-
+                  {{ wireguard__prometheus_exporter_script_path | dirname }}
+                  would be created on {{ inventory_hostname }}
+              when:
+                - ansible_check_mode
+                - _wireguard__raw_exporter_dir_check.rc != 0
+              changed_when: true
+
+            - name: Write WireGuard exporter script (raw mode)
+              ansible.builtin.include_tasks: raw-copy.yml
+              vars:
+                _wireguard__raw_file_path: "{{ wireguard__prometheus_exporter_script_path }}"
+                _wireguard__raw_file_content: "{{ lookup('file', role_path + '/files/wireguard_exporter.py') }}"
+                _wireguard__raw_file_mode: "0755"
+
+            - name: Initialize exporter change state from script
+              ansible.builtin.set_fact:
+                _wireguard__exporter_changed: "{{ _wireguard__raw_file_changed | bool }}"
+
+            - name: Write WireGuard exporter peer names file (raw mode)
+              ansible.builtin.include_tasks: raw-copy.yml
+              vars:
+                _wireguard__raw_file_path: "{{ wireguard__prometheus_exporter_peers_file }}"
+                _wireguard__raw_file_content: "{{ _wireguard__peer_names | default({}) | to_nice_json }}"
+                _wireguard__raw_file_mode: "0644"
+
+            - name: Update exporter change state from peer names file
+              ansible.builtin.set_fact:
+                _wireguard__exporter_changed: >-
+                  {{ (_wireguard__exporter_changed | default(false) | bool)
+                     or (_wireguard__raw_file_changed | bool) }}
+
+            - name: Write WireGuard exporter service (raw mode)
+              ansible.builtin.include_tasks: raw-copy.yml
+              vars:
+                _wireguard__raw_file_path: "{{ wireguard__prometheus_exporter_service_path }}"
+                _wireguard__raw_file_content: "{{ lookup('template', 'wireguard-exporter.service.j2') }}"
+                _wireguard__raw_file_mode: "0644"
+
+            - name: Update exporter change state from service file
+              ansible.builtin.set_fact:
+                _wireguard__exporter_changed: >-
+                  {{ (_wireguard__exporter_changed | default(false) | bool)
+                     or (_wireguard__raw_file_changed | bool) }}
+
+            - name: Ensure WireGuard exporter service (raw mode)
+              ansible.builtin.include_tasks: service-raw.yml
+              vars:
+                _wireguard__raw_service_name: wireguard-exporter
+                _wireguard__raw_service_changed: "{{ _wireguard__exporter_changed | default(false) | bool }}"
+
+    - name: Configure WireGuard Prometheus exporter (module mode)
+      when: not (wireguard__raw_mode | bool)
+      block:
+        - name: Create WireGuard exporter directory
+          ansible.builtin.file:
+            path: "{{ wireguard__prometheus_exporter_script_path | dirname }}"
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Install WireGuard Prometheus exporter script
+          ansible.builtin.copy:
+            src: wireguard_exporter.py
+            dest: "{{ wireguard__prometheus_exporter_script_path }}"
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: Write WireGuard peer names file
+          ansible.builtin.copy:
+            content: "{{ _wireguard__peer_names | default({}) | to_nice_json }}\n"
+            dest: "{{ wireguard__prometheus_exporter_peers_file }}"
+            owner: root
+            group: root
+            mode: "0644"
+
+        - name: Write WireGuard Prometheus exporter service
+          ansible.builtin.template:
+            src: wireguard-exporter.service.j2
+            dest: "{{ wireguard__prometheus_exporter_service_path }}"
+            owner: root
+            group: root
+            mode: "0644"
+          register: _wireguard__exporter_service
+
+        - name: Enable and start WireGuard Prometheus exporter
+          ansible.builtin.systemd_service:
+            name: wireguard-exporter
+            enabled: true
+            state: "{{ 'restarted' if _wireguard__exporter_service.changed else 'started' }}"
+            daemon_reload: "{{ _wireguard__exporter_service.changed }}"
