@@ -8,6 +8,8 @@ filter = nginx-botsearch
 # use a silly file because fail2ban needs an existing one
 logpath = /etc/fail2ban/fail2ban.conf
 port = 80,443
+# Ban both TCP (HTTP/1.1, HTTP/2) and UDP (HTTP/3/QUIC)
+protocol = tcp,udp
 # make bantime infinite, because we use it to manually ban bots IPs.
 bantime=-1
 # ignore ip, in case an operator misses our own addresses !

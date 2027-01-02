@@ -3,6 +3,8 @@ enabled = true
 filter = nginx-botsearch
 logpath = /var/log/nginx/*log
 port = 80,443
+# Ban both TCP (HTTP/1.1, HTTP/2) and UDP (HTTP/3/QUIC)
+protocol = tcp,udp
 
 
 
