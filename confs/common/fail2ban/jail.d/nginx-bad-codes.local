@@ -8,6 +8,8 @@ logpath = /var/log/nginx/*access*.log
 # remove referer for explorer (we have have 401 pb)
 ignoreregex = https://(beta\.)?openfoodfacts\.net/
 port = 80,443
+# Ban both TCP (HTTP/1.1, HTTP/2) and UDP (HTTP/3/QUIC)
+protocol = tcp,udp
 findtime=1h
 maxretry=20
 bantime=1d

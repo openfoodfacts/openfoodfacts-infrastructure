@@ -6,6 +6,8 @@ filter = nginx-bad-codes
 # for heavy website, we only log errors access to limit the work of fail2ban
 logpath = /var/log/nginx/*access*.log 
 port = 80,443
+# Ban both TCP (HTTP/1.1, HTTP/2) and UDP (HTTP/3/QUIC)
+protocol = tcp,udp
 findtime=1h
 maxretry=60
 bantime=1d
