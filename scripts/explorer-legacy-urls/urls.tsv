@@ -1,0 +1,67 @@
+# path	status	expected target (- when the URL must not be redirected)
+# facets, singular and without /facets
+/brand/nutella	301	/facets/brands/nutella
+/brands/nutella	301	/facets/brands/nutella
+/category/en:biscuits	301	/facets/categories/en:biscuits
+/packager-code/fr-85-222-003-ec	301	/facets/packager-codes/fr-85-222-003-ec
+/categories	301	/facets/categories
+/facets/brand/nutella	301	/facets/brands/nutella
+/brand/nutella/	301	/facets/brands/nutella
+/brand/nutella?sort_by=popularity	301	/facets/brands/nutella?sort_by=popularity
+/brand/nutella/2	301	/facets/brands/nutella/2
+/brand/1664	301	/facets/brands/1664
+/label/-en:organic	301	/facets/labels/-en:organic
+/brand/ben%20%26%20jerry%27s	301	/facets/brands/ben%20%26%20jerry%27s
+/brand/a%2Fb	301	/facets/brands/a%2Fb
+/brand/x%0d%0aSet-Cookie:a=b	301	/facets/brands/x%0d%0aSet-Cookie:a=b
+# users
+/editor/teolemon	301	/facets/editors/teolemon
+/contributor/teolemon	301	/facets/contributors/teolemon
+/photographer/teolemon	301	/facets/photographers/teolemon
+/contributeur/teolemon	301	/facets/contributors/teolemon
+# facets, translated
+/marque/nutella	301	/facets/brands/nutella
+/facets/marques/nutella	301	/facets/brands/nutella
+/categorie/pates-a-tartiner	301	/facets/categories/pates-a-tartiner
+/repere-nutritionnel/en:fat-in-low-quantity	301	/facets/nutrient-levels/en:fat-in-low-quantity
+/marca/nutella	301	/facets/brands/nutella
+/%D0%B1%D1%80%D0%B5%D0%BD%D0%B4/nutella	301	/facets/brands/nutella
+/%d0%b1%d1%80%d0%b5%d0%bd%d0%b4/nutella	301	/facets/brands/nutella
+# nested facets
+/category/biscuits/brand/lu	301	/facets/categories/biscuits/brands/lu
+/facets/categories/biscuits/marque/lu/2	301	/facets/categories/biscuits/brands/lu/2
+/category/biscuits/brands	301	/facets/categories/biscuits/brands
+# with a country and language
+/fr-fr/marque/nutella	301	/fr-fr/facets/brands/nutella
+/world-en/facets/marques/nutella	301	/world-en/facets/brands/nutella
+/world-fr/ecoscore	301	/world-fr/static/green-score
+# renamed pages
+/nutriscore-v2	301	/static/new-nutriscore
+/ecoscore	301	/static/green-score
+/greenscore	301	/static/green-score
+/faq.html	301	/static/faq
+/help	301	/static/faq
+/help/anything	301	/static/faq
+/hunger-game	301	https://hunger.openfoodfacts.org
+# must stay on Explorer
+/	200	-
+/facets	200	-
+/facets/	200	-
+/facets/brands	200	-
+/facets/brands/nutella	200	-
+/facets/brands/nutella/	200	-
+/facets/brands/nutella?page=2	200	-
+/facets/categories/biscuits/brands/lu	200	-
+/world-en	200	-
+/world-en/facets/brands/nutella	200	-
+/world-en/products/3017620422003	200	-
+/product/3017620422003/nutella-ferrero	200	-
+/produit/3017620422003	200	-
+/search?q=/brand/nutella	200	-
+/static/faq	200	-
+/helpers	200	-
+/reperes-nutritionnels	200	-
+/terms-of-use	200	-
+# must stay on Product Opener
+/cgi/search.pl?search_terms=nutella&json=1	200	-
+/api/v2/product/3017620422003	200	-
